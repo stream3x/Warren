@@ -1,0 +1,240 @@
+import AppKit
+import Foundation
+import Observation
+
+enum SidebarItem: Hashable {
+    case all
+    case largeFiles
+    case oldFiles
+    case group(CleanupGroup)
+
+    var title: String {
+        switch self {
+        case .all: "Everything"
+        case .largeFiles: "Large files"
+        case .oldFiles: "Not opened in a year"
+        case .group(let group): group.rawValue
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .all: "internaldrive"
+        case .largeFiles: "doc.badge.arrow.up"
+        case .oldFiles: "clock.arrow.circlepath"
+        case .group(let group): group.symbol
+        }
+    }
+}
+
+@MainActor
+@Observable
+final class AppModel {
+    static let largeFileThreshold: Int64 = 500_000_000
+    static let oldFileThreshold: Int64 = 100_000_000
+
+    var root: ScanNode?
+    var focus: ScanNode? { didSet { refreshList() } }
+    var sidebarSelection: SidebarItem? = .all { didSet { refreshList() } }
+    private(set) var listItems: [ScanNode] = []
+    private(set) var totals: [SidebarItem: Int64] = [:]
+
+    var isScanning = false
+    var progress = ScanProgress()
+    var unreadable: [String] = []
+    var volume: VolumeInfo? = VolumeInfo.current()
+    var hasFullDiskAccess = Permissions.hasFullDiskAccess
+    var scannedAt: Date?
+
+    private(set) var selection: [ObjectIdentifier: ScanNode] = [:]
+    var statusMessage: String?
+
+    private var scanTask: Task<Void, Never>?
+
+    // MARK: - Scanning
+
+    func startScan() {
+        guard !isScanning else { return }
+        isScanning = true
+        statusMessage = nil
+        progress = ScanProgress()
+        selection = [:]
+        refreshPermissions()
+
+        let scanner = Scanner { [weak self] update in
+            Task { @MainActor in self?.progress = update }
+        }
+        scanTask = Task {
+            let (tree, unreadable) = await scanner.scan()
+            guard !Task.isCancelled else { self.isScanning = false; return }
+            self.root = tree
+            self.unreadable = unreadable
+            self.scannedAt = Date()
+            self.isScanning = false
+            self.volume = VolumeInfo.current()
+            self.focus = tree
+            self.recomputeTotals()
+        }
+    }
+
+    func stopScan() {
+        scanTask?.cancel()
+        isScanning = false
+    }
+
+    func refreshPermissions() {
+        hasFullDiskAccess = Permissions.hasFullDiskAccess
+    }
+
+    /// Space the scan could not see: used space minus what was scanned.
+    /// Covers the read-only system volume, snapshots, and folders macOS blocked.
+    var unaccountedBytes: Int64 {
+        guard let volume, let root else { return 0 }
+        return max(0, volume.used - root.size)
+    }
+
+    // MARK: - Navigation
+
+    func zoom(into node: ScanNode) {
+        guard node.isDirectory, !node.children.isEmpty else { return }
+        focus = node
+    }
+
+    func zoomOut() {
+        if let parent = focus?.parent { focus = parent }
+    }
+
+    var breadcrumb: [ScanNode] {
+        guard let focus else { return [] }
+        return (focus.ancestors.reversed()) + [focus]
+    }
+
+    var highlightedGroup: CleanupGroup? {
+        if case .group(let group) = sidebarSelection { return group }
+        return nil
+    }
+
+    // MARK: - Lists
+
+    func refreshList() {
+        guard let root else { listItems = []; return }
+        switch sidebarSelection ?? .all {
+        case .all:
+            listItems = (focus ?? root).children
+        case .group(let group):
+            listItems = Self.groupRoots(group, in: root).sorted { $0.size > $1.size }
+        case .largeFiles:
+            listItems = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
+        case .oldFiles:
+            let cutoff = Calendar.current.date(byAdding: .year, value: -1, to: Date()) ?? Date()
+            listItems = Self.files(in: root) {
+                $0.size >= Self.oldFileThreshold && ($0.lastAccess ?? Date()) < cutoff
+            }
+        }
+    }
+
+    private func recomputeTotals() {
+        guard let root else { totals = [:]; return }
+        var result: [SidebarItem: Int64] = [.all: root.size]
+        for group in CleanupGroup.allCases {
+            result[.group(group)] = Self.groupRoots(group, in: root).reduce(0) { $0 + $1.size }
+        }
+        result[.largeFiles] = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
+            .reduce(0) { $0 + $1.size }
+        totals = result
+        refreshList()
+    }
+
+    /// Topmost nodes of a group: where the group starts, without their descendants.
+    static func groupRoots(_ group: CleanupGroup, in root: ScanNode) -> [ScanNode] {
+        var result: [ScanNode] = []
+        for child in root.children {
+            child.walk { node in
+                if node.group == group, node.parent?.group != group || node.parent === root {
+                    result.append(node)
+                    return false
+                }
+                return true
+            }
+        }
+        return result
+    }
+
+    static func files(in root: ScanNode, where match: (ScanNode) -> Bool) -> [ScanNode] {
+        var result: [ScanNode] = []
+        root.walk { node in
+            if !node.isDirectory, !node.isAggregate, match(node) { result.append(node) }
+            return true
+        }
+        return result.sorted { $0.size > $1.size }
+    }
+
+    // MARK: - Selection
+
+    func canSelect(_ node: ScanNode) -> Bool {
+        guard node.parent != nil, !node.isAggregate, !node.isUnreadable else { return false }
+        switch node.safety {
+        case .managed: return false
+        case .safe, .review: break
+        }
+        return node.group != .otherUsers && node.group != .system
+    }
+
+    func isSelected(_ node: ScanNode) -> Bool {
+        selection[ObjectIdentifier(node)] != nil
+    }
+
+    func setSelected(_ node: ScanNode, _ selected: Bool) {
+        if selected, canSelect(node) {
+            selection[ObjectIdentifier(node)] = node
+        } else {
+            selection[ObjectIdentifier(node)] = nil
+        }
+    }
+
+    func clearSelection() { selection = [:] }
+
+    /// Selected nodes, minus any whose ancestor is also selected (trashing the parent covers them).
+    var effectiveSelection: [ScanNode] {
+        let ids = Set(selection.keys)
+        return selection.values.filter { node in
+            !node.ancestors.contains { ids.contains(ObjectIdentifier($0)) }
+        }.sorted { $0.size > $1.size }
+    }
+
+    var selectionSize: Int64 { effectiveSelection.reduce(0) { $0 + $1.size } }
+    var selectionNeedsReview: Bool { effectiveSelection.contains { $0.safety == .review } }
+
+    // MARK: - Actions
+
+    /// Moves the selection to the Trash. Nothing is deleted permanently.
+    func moveSelectionToTrash() {
+        let before = volume?.available ?? 0
+        var moved = 0
+        var failures: [String] = []
+
+        for node in effectiveSelection {
+            do {
+                try FileManager.default.trashItem(at: node.url, resultingItemURL: nil)
+                node.removeFromParent()
+                moved += 1
+            } catch {
+                failures.append(node.name)
+            }
+        }
+
+        selection = [:]
+        volume = VolumeInfo.current()
+        recomputeTotals()
+        let freed = max(0, (volume?.available ?? 0) - before)
+        var message = "Moved \(moved) item\(moved == 1 ? "" : "s") to the Trash."
+        if freed > 0 { message += " \(freed.formattedBytes) freed now." }
+        message += " Empty the Trash to free the rest."
+        if !failures.isEmpty { message += " Couldn't move: \(failures.prefix(3).joined(separator: ", "))." }
+        statusMessage = message
+    }
+
+    func revealInFinder(_ node: ScanNode) {
+        NSWorkspace.shared.activateFileViewerSelecting([node.url])
+    }
+}

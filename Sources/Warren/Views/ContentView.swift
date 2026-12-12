@@ -1,0 +1,93 @@
+import AppKit
+import SwiftUI
+
+struct ContentView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        NavigationSplitView {
+            SidebarView()
+                .navigationSplitViewColumnWidth(min: 220, ideal: 250)
+        } detail: {
+            VStack(spacing: 0) {
+                DiskHeaderView()
+                    .padding()
+                Divider()
+                if model.root == nil {
+                    WelcomeView()
+                } else {
+                    VSplitView {
+                        TreemapView()
+                            .frame(minHeight: 260)
+                        ItemListView()
+                            .frame(minHeight: 180)
+                    }
+                }
+                SelectionTrayView()
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                if model.isScanning {
+                    Button("Stop", systemImage: "stop.fill") { model.stopScan() }
+                } else {
+                    Button(model.root == nil ? "Scan" : "Rescan", systemImage: "arrow.clockwise") {
+                        model.startScan()
+                    }
+                }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // The user may have just granted Full Disk Access in System Settings.
+            model.refreshPermissions()
+        }
+    }
+}
+
+struct WelcomeView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "internaldrive")
+                .font(.system(size: 48))
+                .foregroundStyle(.secondary)
+            Text("See what's using your disk")
+                .font(.title2)
+            Text("Warren scans the whole startup disk, groups what it finds, and tells you what's safe to remove.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 420)
+            if !model.hasFullDiskAccess {
+                PermissionsView()
+                    .frame(maxWidth: 480)
+            }
+            Button("Scan Disk") { model.startScan() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(model.isScanning)
+            Spacer()
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct PermissionsView: View {
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Full Disk Access is off", systemImage: "lock.shield")
+                    .font(.headline)
+                Text("Without it, macOS hides Application Support, Mail, Messages, Photos and other protected folders, so the scan will miss some space. Warren only reads sizes; it never uploads anything.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Open Privacy Settings") { Permissions.openFullDiskAccessSettings() }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(4)
+        }
+    }
+}
