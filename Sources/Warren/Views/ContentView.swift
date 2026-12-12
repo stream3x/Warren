@@ -16,7 +16,7 @@ struct ContentView: View {
                 Divider()
                 if model.root == nil {
                     WelcomeView()
-                } else if model.sidebarSelection == .blocked {
+                } else if model.sidebarSelection == .blocked || model.sidebarSelection == .notVisible {
                     BlockedFoldersView()
                 } else {
                     VSplitView {

@@ -8,6 +8,8 @@ enum SidebarItem: Hashable {
     case oldFiles
     case group(CleanupGroup)
     case blocked
+    /// Used space the scan couldn't account for, and why.
+    case notVisible
     /// One card from the Suggestions panel: exactly the items it would clean up.
     case suggestion(String)
 
@@ -15,9 +17,10 @@ enum SidebarItem: Hashable {
         switch self {
         case .all: "Everything"
         case .largeFiles: "Large files"
-        case .oldFiles: "Not opened in a year"
+        case .oldFiles: "Unused for a year"
         case .group(let group): group.rawValue
         case .blocked: "Folders blocked"
+        case .notVisible: "Not visible to scan"
         case .suggestion: "Suggestion"
         }
     }
@@ -29,6 +32,7 @@ enum SidebarItem: Hashable {
         case .oldFiles: "clock.arrow.circlepath"
         case .group(let group): group.symbol
         case .blocked: "lock"
+        case .notVisible: "eye.slash"
         case .suggestion: "lightbulb"
         }
     }
@@ -175,18 +179,35 @@ final class AppModel {
             listItems = (focus ?? root).children
         case .group(let group):
             listItems = Self.groupItems(group, in: root)
-        case .blocked:
+        case .blocked, .notVisible:
             listItems = []
         case .suggestion:
             listItems = (shownSuggestion?.items ?? []).sorted { $0.size > $1.size }
         case .largeFiles:
             listItems = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
         case .oldFiles:
-            let cutoff = Calendar.current.date(byAdding: .year, value: -1, to: Date()) ?? Date()
-            listItems = Self.files(in: root) {
-                $0.size >= Self.oldFileThreshold && ($0.lastAccess ?? Date()) < cutoff
-            }
+            listItems = Self.oldFiles(in: root)
         }
+    }
+
+    /// Files over `oldFileThreshold` not opened in a year, largest first.
+    static func oldFiles(in root: ScanNode, now: Date = Date()) -> [ScanNode] {
+        let cutoff = Calendar.current.date(byAdding: .year, value: -1, to: now) ?? now
+        return files(in: root) { $0.size >= oldFileThreshold && ($0.lastAccess ?? now) < cutoff }
+    }
+
+    /// Sidebar order: largest group first, groups with nothing in them last.
+    var sortedGroups: [CleanupGroup] {
+        guard root != nil else { return CleanupGroup.allCases }
+        return CleanupGroup.allCases.enumerated().sorted { a, b in
+            let sizeA = totals[.group(a.element)] ?? 0, sizeB = totals[.group(b.element)] ?? 0
+            return sizeA != sizeB ? sizeA > sizeB : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// True when other accounts' folders were blocked, so their total means nothing.
+    var otherAccountsUnreadable: Bool {
+        blockedSections.contains { $0.reason == .otherAccounts }
     }
 
     private func recomputeTotals() {
@@ -197,6 +218,7 @@ final class AppModel {
         }
         result[.largeFiles] = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
             .reduce(0) { $0 + $1.size }
+        result[.oldFiles] = Self.oldFiles(in: root).reduce(0) { $0 + $1.size }
         totals = result
         suggestions = Suggestion.make(from: root, canSelect: canSelect)
         refreshList()

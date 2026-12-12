@@ -9,24 +9,80 @@ struct BlockedFoldersView: View {
         let sections = model.blockedSections
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(model.unreadable.count.formatted()) folders couldn't be read")
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(Theme.text)
-                    Text("macOS didn't let Warren look inside them, so their size isn't in any total.")
-                        .foregroundStyle(Theme.secondaryText)
-                    if model.unreadable.count >= Scanner.maxUnreadableListed {
-                        Text("Only the first \(Scanner.maxUnreadableListed.formatted()) are listed.")
-                            .font(.caption)
-                            .foregroundStyle(Theme.secondaryText)
-                    }
+                if model.unaccountedBytes > 0 {
+                    NotVisibleCard()
                 }
-                ForEach(sections) { section in
-                    BlockedSectionCard(section: section)
+                if !model.unreadable.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(model.unreadable.count.formatted()) folders couldn't be read")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(Theme.text)
+                        Text("macOS didn't let Warren look inside them, so their size isn't in any total.")
+                            .foregroundStyle(Theme.secondaryText)
+                        if model.unreadable.count >= Scanner.maxUnreadableListed {
+                            Text("Only the first \(Scanner.maxUnreadableListed.formatted()) are listed.")
+                                .font(.caption)
+                                .foregroundStyle(Theme.secondaryText)
+                        }
+                    }
+                    ForEach(sections) { section in
+                        BlockedSectionCard(section: section)
+                    }
                 }
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Why macOS reports more used space than the scan found.
+private struct NotVisibleCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Label {
+                    Text("Not visible to scan").foregroundStyle(Theme.text)
+                } icon: {
+                    Image(systemName: "eye.slash").foregroundStyle(Theme.secondaryText)
+                }
+                .font(.headline)
+                Spacer()
+                Text(model.unaccountedBytes.formattedBytes)
+                    .font(.title3.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.text)
+            }
+            if let volume = model.volume, let root = model.root {
+                Text("macOS reports \(volume.used.formattedBytes) in use; the scan found \(root.size.formattedBytes). The difference is space Warren can't see as files:")
+                    .font(.callout)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                bullet("macOS itself, on its read-only system volume.")
+                bullet("Local Time Machine snapshots and other APFS snapshots.")
+                if !model.unreadable.isEmpty {
+                    bullet("The folders macOS didn't let Warren read, listed below.")
+                }
+            }
+            Text("None of it can be cleaned from Warren. Snapshots are removed by macOS when space runs low.")
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .card()
+    }
+
+    private func bullet(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("•").foregroundStyle(Theme.secondaryText)
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -14,24 +14,23 @@ struct SidebarView: View {
                 row(.oldFiles)
             }
             Section("Groups") {
-                ForEach(CleanupGroup.allCases) { group in
+                ForEach(model.sortedGroups) { group in
                     row(.group(group))
                 }
             }
             if !model.unreadable.isEmpty || !model.hasFullDiskAccess {
                 Section("Not scanned") {
                     if !model.unreadable.isEmpty {
-                        Label {
-                            Text("\(model.unreadable.count) folders blocked").foregroundStyle(Theme.text)
-                        } icon: {
-                            Image(systemName: "lock").foregroundStyle(Theme.yellow)
-                        }
-                        .help("Show which folders the scan couldn't read, and why")
-                        .tag(SidebarItem.blocked)
+                        SidebarRow(title: "\(model.unreadable.count.formatted()) folders blocked",
+                                   symbol: "lock", color: Theme.yellow)
+                            .help("Show which folders the scan couldn't read, and why")
+                            .tag(SidebarItem.blocked)
                     }
                     if model.root != nil, model.unaccountedBytes > 0 {
-                        Label("\(model.unaccountedBytes.formattedBytes) not visible to scan", systemImage: "eye.slash")
-                            .help("macOS system volume, local snapshots, and folders macOS blocked.")
+                        SidebarRow(title: "\(model.unaccountedBytes.formattedBytes) not visible to scan",
+                                   symbol: "eye.slash", color: Theme.secondaryText)
+                            .help("Show why some used space isn't in the scan")
+                            .tag(SidebarItem.notVisible)
                     }
                 }
             }
@@ -42,20 +41,22 @@ struct SidebarView: View {
     }
 
     private func row(_ item: SidebarItem) -> some View {
-        HStack {
-            Label {
-                Text(item.title).foregroundStyle(Theme.text)
-            } icon: {
-                Image(systemName: item.symbol).foregroundStyle(iconColor(item))
-            }
-            Spacer()
-            if let total = model.totals[item], total > 0 {
-                Text(total.formattedBytes)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.secondaryText)
-                    .font(.callout)
-            }
-        }
+        let scanned = model.root != nil
+        let total = model.totals[item] ?? 0
+        let isEmpty = scanned && total == 0
+        let unreadable = item == .group(.otherUsers) && model.otherAccountsUnreadable
+
+        return SidebarRow(
+            title: item.title,
+            symbol: item.symbol,
+            color: iconColor(item),
+            value: unreadable ? "not readable" : (total > 0 ? total.formattedBytes : nil),
+            // Share of everything scanned; Everything itself needs no bar.
+            share: scanned && item != .all ? Double(total) / Double(max(1, model.totals[.all] ?? 0)) : nil
+        )
+        .opacity(isEmpty && !unreadable ? 0.45 : 1)
+        .help(unreadable ? "Other accounts' folders are private, so their size can't be measured."
+                         : item.title)
         // The list's selection value is SidebarItem, so the tag must be one too:
         // an Optional tag never matches and the row can't be selected.
         .tag(item)
@@ -68,7 +69,70 @@ struct SidebarView: View {
         case .oldFiles: Theme.tan
         case .group(let group): group.color
         case .blocked: Theme.yellow
+        case .notVisible: Theme.secondaryText
         case .suggestion: Theme.teal
         }
+    }
+}
+
+/// One sidebar row: a fixed-width icon so every label lines up, an optional value on the
+/// right, and an optional bar showing the row's share of the scanned total.
+private struct SidebarRow: View {
+    static let iconWidth: CGFloat = 20
+    static let iconSpacing: CGFloat = 8
+
+    let title: String
+    let symbol: String
+    let color: Color
+    var value: String? = nil
+    var share: Double? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: Self.iconSpacing) {
+                Image(systemName: symbol)
+                    .foregroundStyle(color)
+                    .frame(width: Self.iconWidth, alignment: .center)
+                Text(title)
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                Spacer(minLength: 4)
+                if let value {
+                    Text(value)
+                        .monospacedDigit()
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            if let share {
+                ShareBar(fraction: share, color: color)
+                    .frame(height: 3)
+                    .padding(.leading, Self.iconWidth + Self.iconSpacing)
+            }
+        }
+        .padding(.vertical, share == nil ? 0 : 1)
+    }
+}
+
+private struct ShareBar: View {
+    let fraction: Double
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.cream.opacity(0.07))
+                if fraction > 0 {
+                    // At least a dot, so a tiny group still shows it has something.
+                    Capsule()
+                        .fill(color.opacity(0.85))
+                        .frame(width: max(3, geo.size.width * min(1, fraction)))
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

@@ -25,7 +25,7 @@ enum CleanupGroup: String, CaseIterable, Identifiable, Sendable, Hashable {
     case appCaches = "App caches"
     case developerCaches = "Developer caches"
     case buildOutput = "Project build output"
-    case xcode = "Xcode and simulators"
+    case xcode = "Xcode & simulators"
     case docker = "Docker and VMs"
     case downloads = "Downloads"
     case media = "Media"

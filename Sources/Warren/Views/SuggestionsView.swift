@@ -158,35 +158,66 @@ private struct SuggestionCard: View {
 struct InstructionsView: View {
     let text: String
     @State private var copied = false
+    @State private var confirmingRun = false
+    @State private var runError: String?
 
     var body: some View {
         let parts = Self.split(text)
         VStack(alignment: .leading, spacing: 6) {
             if let command = parts.command {
-                HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(command)
                         .font(.system(.callout, design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .textSelection(.enabled)
-                        .lineLimit(2)
-                    Spacer(minLength: 4)
-                    Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(command, forType: .string)
-                        copied = true
-                        Task {
-                            try? await Task.sleep(for: .seconds(1.5))
-                            copied = false
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Spacer(minLength: 0)
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(command, forType: .string)
+                            copied = true
+                            Task {
+                                try? await Task.sleep(for: .seconds(1.5))
+                                copied = false
+                            }
+                        } label: {
+                            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
                         }
-                    } label: {
-                        Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .buttonStyle(.bordered)
+                        .help("Copy the command")
+                        Button {
+                            confirmingRun = true
+                        } label: {
+                            Label("Run in Terminal", systemImage: "terminal")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.accent)
+                        .help("Open Terminal and run this command")
                     }
-                    .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .help("Copy the command, then paste it into Terminal")
                 }
                 .padding(8)
                 .background(Theme.navy, in: RoundedRectangle(cornerRadius: 6))
+                .confirmationDialog("Run this command in Terminal?", isPresented: $confirmingRun) {
+                    Button("Run in Terminal") {
+                        do {
+                            try TerminalCommand.run(command)
+                        } catch {
+                            runError = error.localizedDescription
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("\(command)\n\nTerminal opens and runs it. It removes data, and you'll see its output and answer any question it asks.")
+                }
+                .alert("Couldn't open Terminal", isPresented: Binding(
+                    get: { runError != nil }, set: { if !$0 { runError = nil } }
+                )) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(runError ?? "")
+                }
             }
             if !parts.rest.isEmpty {
                 Text(parts.rest)

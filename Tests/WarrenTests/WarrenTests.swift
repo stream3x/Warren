@@ -140,6 +140,23 @@ final class GroupTotalsTests: XCTestCase {
         XCTAssertEqual(model.mapScope?.title, "App caches")
     }
 
+    func testOldFilesAreLargeAndUnopenedForAYear() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        func file(_ name: String, size: Int64, daysAgo: Double) -> ScanNode {
+            let n = ScanNode(name: name, path: "/Users/alex/\(name)", url: URL(fileURLWithPath: "/Users/alex/\(name)"),
+                             isDirectory: false, classification: Classification(group: .other, safety: .review))
+            n.size = size
+            n.lastAccess = now.addingTimeInterval(-daysAgo * 24 * 3600)
+            return n
+        }
+        let old = file("old.mov", size: 300_000_000, daysAgo: 400)
+        let recent = file("recent.mov", size: 300_000_000, daysAgo: 30)
+        let small = file("small.txt", size: 1_000, daysAgo: 400)
+        let root = node("/", .other, size: 600_001_000, children: [old, recent, small])
+
+        XCTAssertEqual(AppModel.oldFiles(in: root, now: now).map(\.name), ["old.mov"])
+    }
+
     func testBuildOutputFoldersAreTheItems() {
         let modules = node("/Users/alex/app/node_modules", .buildOutput, size: 70,
                            children: [node("/Users/alex/app/node_modules/react", .buildOutput, size: 70)])
@@ -259,5 +276,31 @@ final class InstructionsTests: XCTestCase {
         let parts = InstructionsView.split("In Finder choose Finder › Empty Trash.")
         XCTAssertNil(parts.command)
         XCTAssertEqual(parts.rest, "In Finder choose Finder › Empty Trash.")
+    }
+}
+
+final class TerminalCommandTests: XCTestCase {
+    func testScriptRunsTheCommandAndShowsIt() {
+        let script = TerminalCommand.script(for: "docker system prune -a")
+        XCTAssertTrue(script.hasPrefix("#!/bin/zsh\n"))
+        XCTAssertTrue(script.contains("\ndocker system prune -a\n"))
+        XCTAssertTrue(script.contains("print -P '%B$ docker system prune -a%b'"))
+    }
+
+    func testShownCommandIsEscaped() {
+        let script = TerminalCommand.script(for: "echo 50% 'done'")
+        XCTAssertTrue(script.contains("print -P '%B$ echo 50%% '\\''done'\\''%b'"))
+    }
+
+    func testScriptIsValidZsh() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("warren-test-\(UUID()).zsh")
+        try TerminalCommand.script(for: "echo hi").write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let check = Process()
+        check.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        check.arguments = ["-n", url.path]
+        try check.run()
+        check.waitUntilExit()
+        XCTAssertEqual(check.terminationStatus, 0)
     }
 }
