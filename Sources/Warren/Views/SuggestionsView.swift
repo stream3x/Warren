@@ -29,10 +29,11 @@ struct SuggestionsView: View {
         let safe = Suggestion.combinedSize(of: model.suggestions.filter { $0.safety == .safe })
         return VStack(alignment: .leading, spacing: 2) {
             Text(safe.formattedBytes)
-                .font(.title2.weight(.semibold))
+                .font(.largeTitle.weight(.bold))
                 .monospacedDigit()
+                .foregroundStyle(Theme.teal)
             Text("can be freed safely")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .padding(.bottom, 4)
     }
@@ -55,35 +56,39 @@ private struct SuggestionCard: View {
     let suggestion: Suggestion
 
     var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    Label(suggestion.title, systemImage: suggestion.symbol)
-                        .font(.headline)
-                    Spacer(minLength: 8)
-                    Text(suggestion.size.formattedBytes)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Label {
+                    Text(suggestion.title).foregroundStyle(Theme.text)
+                } icon: {
+                    Image(systemName: suggestion.symbol)
+                        .foregroundStyle(suggestion.group?.color ?? Theme.orange)
                 }
-                Text(suggestion.detail)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    SafetyBadge(safety: suggestion.safety)
-                    Text("\(suggestion.items.count) item\(suggestion.items.count == 1 ? "" : "s")")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    if let group = suggestion.group {
-                        Button("Show") { model.sidebarSelection = .group(group) }
-                            .controlSize(.small)
-                    }
-                }
-                action
+                .font(.headline)
+                Spacer(minLength: 8)
+                Text(suggestion.size.formattedBytes)
+                    .monospacedDigit()
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Theme.text)
             }
-            .padding(4)
+            Text(suggestion.detail)
+                .font(.callout)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                SafetyBadge(safety: suggestion.safety)
+                Text("\(suggestion.items.count) item\(suggestion.items.count == 1 ? "" : "s")")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if let group = suggestion.group {
+                    Button("Show") { model.sidebarSelection = .group(group) }
+                        .controlSize(.small)
+                }
+            }
+            action
         }
+        .card()
     }
 
     @ViewBuilder
@@ -94,7 +99,8 @@ private struct SuggestionCard: View {
             Button(allSelected ? "Deselect" : "Select \(suggestion.items.count == 1 ? "it" : "all")") {
                 model.toggleSelection(suggestion.items)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent)
+            .tint(allSelected ? Theme.cream.opacity(0.25) : Theme.accent)
             .frame(maxWidth: .infinity, alignment: .trailing)
         case .instructions(let text):
             Text(LocalizedStringKey(text))

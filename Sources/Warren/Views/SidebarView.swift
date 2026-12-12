@@ -32,19 +32,34 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .background(Theme.sidebar)
     }
 
     private func row(_ item: SidebarItem) -> some View {
         HStack {
-            Label(item.title, systemImage: item.symbol)
+            Label {
+                Text(item.title).foregroundStyle(Theme.text)
+            } icon: {
+                Image(systemName: item.symbol).foregroundStyle(iconColor(item))
+            }
             Spacer()
             if let total = model.totals[item], total > 0 {
                 Text(total.formattedBytes)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .font(.callout)
             }
         }
         .tag(Optional(item))
+    }
+
+    private func iconColor(_ item: SidebarItem) -> Color {
+        switch item {
+        case .all: Theme.cream
+        case .largeFiles: Theme.orange
+        case .oldFiles: Theme.tan
+        case .group(let group): group.color
+        }
     }
 }

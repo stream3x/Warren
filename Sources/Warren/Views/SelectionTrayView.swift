@@ -25,12 +25,13 @@ struct SelectionTrayView: View {
                         Button("Clear") { model.clearSelection() }
                         Button("Move to Trash…", role: .destructive) { confirming = true }
                             .buttonStyle(.borderedProminent)
+                            .tint(Theme.danger)
                     }
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 10)
             }
-            .background(.bar)
+            .background(Theme.panel)
             .confirmationDialog(
                 "Move \(items.count) item\(items.count == 1 ? "" : "s") (\(model.selectionSize.formattedBytes)) to the Trash?",
                 isPresented: $confirming

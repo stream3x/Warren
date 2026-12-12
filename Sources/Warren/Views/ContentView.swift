@@ -26,8 +26,10 @@ struct ContentView: View {
                 }
                 SelectionTrayView()
             }
+            .background(Theme.background)
             .inspector(isPresented: $model.showsSuggestions) {
                 SuggestionsView()
+                    .background(Theme.panel)
                     .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
             }
         }
@@ -48,6 +50,8 @@ struct ContentView: View {
                 }
             }
         }
+        .toolbarBackground(Theme.navy, for: .windowToolbar)
+        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // The user may have just granted Full Disk Access in System Settings.
             model.refreshPermissions()
@@ -61,14 +65,16 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 20) {
             Spacer()
-            Image(systemName: "internaldrive")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+            Image(nsImage: NSApplication.shared.applicationIconImage)
+                .resizable()
+                .frame(width: 128, height: 128)
+                .accessibilityHidden(true)
             Text("See what's using your disk")
-                .font(.title2)
+                .font(.title.weight(.semibold))
+                .foregroundStyle(Theme.text)
             Text("Warren scans the whole startup disk, groups what it finds, and tells you what's safe to remove.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .frame(maxWidth: 420)
             if !model.hasFullDiskAccess {
                 PermissionsView()
@@ -87,18 +93,17 @@ struct WelcomeView: View {
 
 struct PermissionsView: View {
     var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 8) {
-                Label("Full Disk Access is off", systemImage: "lock.shield")
-                    .font(.headline)
-                Text("Without it, macOS hides Application Support, Mail, Messages, Photos and other protected folders, so the scan will miss some space. Warren only reads sizes; it never uploads anything.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Open Privacy Settings") { Permissions.openFullDiskAccessSettings() }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(4)
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Full Disk Access is off", systemImage: "lock.shield")
+                .font(.headline)
+                .foregroundStyle(Theme.yellow)
+            Text("Without it, macOS hides Application Support, Mail, Messages, Photos and other protected folders, so the scan will miss some space. Warren only reads sizes; it never uploads anything.")
+                .font(.callout)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Open Privacy Settings") { Permissions.openFullDiskAccessSettings() }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 }

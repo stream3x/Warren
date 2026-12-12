@@ -16,6 +16,8 @@ struct WarrenApp: App {
             ContentView()
                 .environment(model)
                 .frame(minWidth: 1000, minHeight: 680)
+                .preferredColorScheme(.dark)
+                .tint(Theme.accent)
         }
         .commands {
             CommandGroup(after: .newItem) {

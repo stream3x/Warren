@@ -54,9 +54,10 @@ struct TreemapView: View {
         let rect = tile.rect.insetBy(dx: 1, dy: 1)
         guard rect.width > 0, rect.height > 0 else { return }
         let dimmed = highlight != nil && tile.node.group != highlight
-        var color = TreemapPalette.color(for: tile.node)
+        let rgb = TreemapPalette.rgb(for: tile.node)
+        var color = rgb.color
         if tile.node.isAggregate { color = color.opacity(0.55) }
-        if dimmed { color = Color.gray.opacity(0.25) }
+        if dimmed { color = Theme.cream.opacity(0.06) }
         if tile.depth == 1, tile.node.isDirectory, !tile.node.children.isEmpty {
             color = color.opacity(dimmed ? 1 : 0.35)
         }
@@ -65,9 +66,9 @@ struct TreemapView: View {
         context.fill(path, with: .color(color))
 
         if model.isSelected(tile.node) {
-            context.stroke(path, with: .color(.accentColor), lineWidth: 3)
+            context.stroke(path, with: .color(Theme.cream), lineWidth: 3)
         } else if hovered === tile.node {
-            context.stroke(path, with: .color(.primary.opacity(0.8)), lineWidth: 1.5)
+            context.stroke(path, with: .color(Theme.cream.opacity(0.85)), lineWidth: 1.5)
         }
 
         // Labels: folder headers on level 1, names inside tiles big enough to read.
@@ -75,12 +76,12 @@ struct TreemapView: View {
         if tile.depth == 1, rect.width > 60, rect.height > 18 {
             let label = Text("\(tile.node.name)  \(tile.node.size.formattedBytes)")
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Theme.text)
             context.draw(label, in: labelRect)
         } else if tile.depth == 2, rect.width > 70, rect.height > 28 {
             let label = Text(tile.node.name)
-                .font(.system(size: 10))
-                .foregroundStyle(.white)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(dimmed ? Theme.secondaryText : TreemapPalette.labelColor(on: rgb))
             context.draw(label, in: labelRect)
         }
     }
@@ -142,62 +143,44 @@ struct SafetyBadge: View {
             .help(safety.explanation)
     }
 
-    private var color: Color {
-        switch safety {
-        case .safe: .green
-        case .review: .orange
-        case .managed: .purple
-        }
-    }
+    private var color: Color { safety.color }
 }
 
-extension CleanupGroup {
-    var color: Color {
-        switch self {
-        case .applications: .blue
-        case .appData: .indigo
-        case .appCaches: .teal
-        case .developerCaches: .orange
-        case .buildOutput: .yellow
-        case .xcode: .cyan
-        case .docker: .purple
-        case .downloads: .green
-        case .media: .pink
-        case .trash: .red
-        case .otherUsers: .brown
-        case .system: .gray
-        case .other: Color(nsColor: .systemGray)
-        }
-    }
-}
-
-/// Treemap colors. Well-known macOS folders always get the same color; every other
-/// folder gets its own color derived from its path, so it stays put across rescans and zooms.
+/// Treemap colors, built from the icon palette. Well-known macOS folders always get the same
+/// color; every other folder gets one picked from its path, so it stays put across rescans and zooms.
 enum TreemapPalette {
-    static let systemSlate = Color(hue: 0.60, saturation: 0.12, brightness: 0.52)
+    /// Each brand color, plus a darker and a lighter version of it.
+    static let variants: [RGB] = {
+        let bases = [Theme.tealRGB, Theme.coralRGB, Theme.yellowRGB, Theme.blueRGB, Theme.purpleRGB, Theme.orangeRGB]
+        return bases.flatMap { base in
+            [base, base.mixed(with: Theme.navyRGB, 0.35), base.mixed(with: Theme.creamRGB, 0.30)]
+        }
+    }()
+
+    static let systemSlate = RGB(0x3B4A68)
 
     /// Fixed colors for folders macOS owns or that every Mac has.
-    static let fixed: [String: Color] = [
+    static let fixed: [String: RGB] = [
         "/System": systemSlate,
-        "/Library": Color(hue: 0.08, saturation: 0.30, brightness: 0.55),
-        "/private": Color(hue: 0.62, saturation: 0.18, brightness: 0.42),
-        "/usr": Color(hue: 0.55, saturation: 0.15, brightness: 0.48),
-        "/bin": Color(hue: 0.55, saturation: 0.15, brightness: 0.48),
-        "/sbin": Color(hue: 0.55, saturation: 0.15, brightness: 0.48),
-        "/opt": Color(hue: 0.13, saturation: 0.35, brightness: 0.55),
-        "/cores": Color(hue: 0.0, saturation: 0.30, brightness: 0.50),
-        "/Applications": Color(hue: 0.60, saturation: 0.65, brightness: 0.85),
-        "/Users": Color(hue: 0.50, saturation: 0.25, brightness: 0.55),
-        "/Users/Shared": Color(hue: 0.50, saturation: 0.20, brightness: 0.45),
+        "/Library": RGB(0x8C7A5E),
+        "/private": RGB(0x2F3D5C),
+        "/usr": RGB(0x4A5A7C),
+        "/bin": RGB(0x4A5A7C),
+        "/sbin": RGB(0x4A5A7C),
+        "/opt": RGB(0x6E6250),
+        "/cores": RGB(0x5C3A40),
+        "/Applications": Theme.blueRGB,
+        "/Users": Theme.tealRGB.mixed(with: Theme.navyRGB, 0.45),
+        "/Users/Shared": RGB(0x3F5872),
     ]
 
     /// `~/Library`, `~/.Trash` and friends in any home folder.
-    static let fixedInHome: [String: Color] = [
-        "Library": Color(hue: 0.08, saturation: 0.30, brightness: 0.62),
-        ".Trash": Color(hue: 0.0, saturation: 0.55, brightness: 0.70),
+    static let fixedInHome: [String: RGB] = [
+        "Library": Theme.tanRGB.mixed(with: Theme.navyRGB, 0.35),
+        ".Trash": Theme.coralRGB.mixed(with: Theme.navyRGB, 0.30),
     ]
 
-    static func color(for node: ScanNode) -> Color {
+    static func rgb(for node: ScanNode) -> RGB {
         if let color = fixed[node.path] { return color }
         let parts = node.path.split(separator: "/")
         if parts.count == 3, parts[0] == "Users", let color = fixedInHome[String(parts[2])] {
@@ -205,15 +188,21 @@ enum TreemapPalette {
         }
         let hash = stableHash(node.path)
         if node.group == .system {
-            // Constant slate, with a little brightness change so neighbours stay apart.
-            let shift = Double(hash % 5) * 0.04
-            return Color(hue: 0.60, saturation: 0.12, brightness: 0.44 + shift)
+            // Constant slate, a little lighter or darker so neighbours stay apart.
+            return systemSlate.mixed(with: Theme.creamRGB, Double(hash % 4) * 0.05)
         }
-        // Spread hues over the whole wheel, with a few saturation/brightness steps.
-        let hue = Double(hash % 360) / 360
-        let saturation = [0.55, 0.70, 0.45][Int((hash / 360) % 3)]
-        let brightness = [0.80, 0.68, 0.90][Int((hash / 1080) % 3)]
-        return Color(hue: hue, saturation: saturation, brightness: brightness)
+        return variants[Int(hash % UInt64(variants.count))]
+    }
+
+    static func color(for node: ScanNode) -> Color { rgb(for: node).color }
+
+    /// Navy text on light tiles, cream on dark ones.
+    /// Navy or cream, whichever contrasts more with the tile (WCAG contrast ratio).
+    static func labelColor(on rgb: RGB) -> Color {
+        let tile = rgb.luminance + 0.05
+        let onNavy = tile / (Theme.navyRGB.luminance + 0.05)
+        let onCream = (Theme.creamRGB.luminance + 0.05) / tile
+        return onNavy > onCream ? Theme.navy : Theme.cream
     }
 
     /// FNV-1a: unlike `hashValue`, it gives the same number on every launch.

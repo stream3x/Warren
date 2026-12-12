@@ -143,15 +143,27 @@ final class TreemapPaletteTests: XCTestCase {
     }
 
     func testSystemFoldersHaveFixedColors() {
-        XCTAssertEqual(TreemapPalette.color(for: node("/System", .system)), TreemapPalette.fixed["/System"])
-        XCTAssertEqual(TreemapPalette.color(for: node("/Users/alex/Library", .appData)),
-                       TreemapPalette.color(for: node("/Users/sam/Library", .appData)))
+        XCTAssertEqual(TreemapPalette.rgb(for: node("/System", .system)), TreemapPalette.fixed["/System"])
+        XCTAssertEqual(TreemapPalette.rgb(for: node("/Users/alex/Library", .appData)),
+                       TreemapPalette.rgb(for: node("/Users/sam/Library", .appData)))
     }
 
     func testOtherFoldersAreStableAndVaried() {
         XCTAssertEqual(TreemapPalette.stableHash("/Users/alex/code"), TreemapPalette.stableHash("/Users/alex/code"))
         let colors = Set(["code", "Movies", "Music", "Documents", "Desktop", "Pictures"]
-            .map { "\(TreemapPalette.color(for: node("/Users/alex/\($0)")))" })
+            .map { TreemapPalette.rgb(for: node("/Users/alex/\($0)")) })
         XCTAssertGreaterThanOrEqual(colors.count, 5)
+    }
+
+    func testFolderColorsComeFromTheIconPalette() {
+        let rgb = TreemapPalette.rgb(for: node("/Users/alex/code"))
+        XCTAssertTrue(TreemapPalette.variants.contains(rgb))
+    }
+
+    func testLabelsContrastWithTiles() {
+        XCTAssertEqual(TreemapPalette.labelColor(on: Theme.yellowRGB), Theme.navy)
+        XCTAssertEqual(TreemapPalette.labelColor(on: Theme.navyRGB), Theme.cream)
+        // Light purple: cream on it is only about 2:1, navy is about 7:1.
+        XCTAssertEqual(TreemapPalette.labelColor(on: Theme.purpleRGB.mixed(with: Theme.creamRGB, 0.3)), Theme.navy)
     }
 }

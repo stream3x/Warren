@@ -5,6 +5,16 @@ struct ItemListView: View {
     @State private var tableSelection = Set<ScanNode.ID>()
 
     var body: some View {
+        GeometryReader { geo in
+            table(compact: geo.size.width < Self.compactWidth)
+        }
+    }
+
+    /// Below this width the full set of columns doesn't fit, so Location and Group move
+    /// under the name and Last opened is hidden.
+    static let compactWidth: CGFloat = 760
+
+    private func table(compact: Bool) -> some View {
         Table(model.listItems, selection: $tableSelection) {
             TableColumn("") { node in
                 Toggle("", isOn: Binding(
@@ -18,23 +28,39 @@ struct ItemListView: View {
             .width(24)
 
             TableColumn("Name") { node in
-                Label(node.name, systemImage: node.isDirectory ? "folder" : "doc")
+                if compact {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Label(node.name, systemImage: node.isDirectory ? "folder" : "doc")
+                        Text("\(node.group.rawValue) · \(node.path)")
+                            .font(.caption)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 22)
+                    }
                     .help(node.path)
+                } else {
+                    Label(node.name, systemImage: node.isDirectory ? "folder" : "doc")
+                        .help(node.path)
+                }
             }
-            .width(min: 160, ideal: 260)
+            .width(min: 120, ideal: compact ? 170 : 260)
 
-            TableColumn("Location") { node in
-                Text(node.path)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .foregroundStyle(.secondary)
-            }
-            .width(min: 120, ideal: 240)
+            if !compact {
+                TableColumn("Location") { node in
+                    Text(node.path)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .foregroundStyle(.secondary)
+                        .help(node.path)
+                }
+                .width(min: 120, ideal: 240)
 
-            TableColumn("Group") { node in
-                Text(node.group.rawValue)
+                TableColumn("Group") { node in
+                    Text(node.group.rawValue)
+                }
+                .width(min: 90, ideal: 130)
             }
-            .width(min: 90, ideal: 130)
 
             TableColumn("Safety") { node in
                 SafetyBadge(safety: node.safety)
@@ -48,12 +74,17 @@ struct ItemListView: View {
             }
             .width(80)
 
-            TableColumn("Last opened") { node in
-                Text(node.lastAccess?.formatted(date: .abbreviated, time: .omitted) ?? "–")
-                    .foregroundStyle(.secondary)
+            if !compact {
+                TableColumn("Last opened") { node in
+                    Text(node.lastAccess?.formatted(date: .abbreviated, time: .omitted) ?? "–")
+                        .foregroundStyle(.secondary)
+                }
+                .width(100)
             }
-            .width(100)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .alternatingRowBackgrounds(.disabled)
         .contextMenu(forSelectionType: ScanNode.ID.self) { ids in
             if let node = node(for: ids.first) {
                 Button("Reveal in Finder") { model.revealInFinder(node) }

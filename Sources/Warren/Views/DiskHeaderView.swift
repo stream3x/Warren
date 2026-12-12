@@ -15,10 +15,16 @@ struct DiskHeaderView: View {
                     }
                     Spacer()
                     if let scannedAt = model.scannedAt {
-                        Text("Scanned \(scannedAt.formatted(date: .omitted, time: .shortened))")
-                            .font(.caption)
-                            .lineLimit(1)
-                            .foregroundStyle(.secondary)
+                        let time = scannedAt.formatted(date: .omitted, time: .shortened)
+                        // In a narrow window drop the word rather than truncate the time.
+                        ViewThatFits {
+                            Text("Scanned \(time)")
+                            Text(time)
+                        }
+                        .font(.caption)
+                        .lineLimit(1)
+                        .foregroundStyle(Theme.secondaryText)
+                        .help("Scanned \(time)")
                     }
                 }
                 UsageBar(used: volume.used, total: volume.total)
@@ -41,8 +47,10 @@ struct DiskHeaderView: View {
 
     private func stat(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title3.weight(.medium)).monospacedDigit()
+            Text(label).font(.caption).foregroundStyle(Theme.secondaryText)
+                .lineLimit(1)
+                .fixedSize()
+            Text(value).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .fixedSize()
         }
@@ -57,9 +65,9 @@ private struct UsageBar: View {
         GeometryReader { geo in
             let fraction = total > 0 ? min(1, Double(used) / Double(total)) : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(.quaternary)
+                Capsule().fill(Theme.cream.opacity(0.10))
                 Capsule()
-                    .fill(fraction > 0.9 ? Color.red : Color.accentColor)
+                    .fill(fraction > 0.9 ? Theme.danger : Theme.accent)
                     .frame(width: geo.size.width * fraction)
             }
         }
