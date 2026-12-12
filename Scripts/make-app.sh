@@ -32,7 +32,20 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# Ad-hoc signature: fine for your own Macs. To share with others, sign with a
-# Developer ID and notarize (see README).
-codesign --force --sign - "$APP"
+# Signing identity. macOS ties privacy grants such as Full Disk Access to the
+# signature, so a stable identity keeps them across rebuilds; an ad-hoc signature
+# changes with every build and macOS asks again each time.
+# Set it in Scripts/signing.local (git-ignored), e.g.
+#   SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"
+# or as the SIGN_IDENTITY environment variable. List identities with:
+#   security find-identity -v -p codesigning
+if [[ -z "${SIGN_IDENTITY:-}" && -f Scripts/signing.local ]]; then
+    source Scripts/signing.local
+fi
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+    codesign --force --options runtime --sign "$SIGN_IDENTITY" "$APP"
+else
+    echo "warning: no SIGN_IDENTITY set; signing ad-hoc, so macOS will ask for permissions again after each build" >&2
+    codesign --force --sign - "$APP"
+fi
 echo "Built $APP"

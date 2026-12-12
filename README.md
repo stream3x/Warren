@@ -20,6 +20,15 @@ When run from Xcode or `swift run`, the app inherits Xcode's or Terminal's permi
 ./Scripts/make-app.sh       # creates build/Warren.app
 ```
 
+**Keep permissions across rebuilds.** macOS ties Full Disk Access to the app's signature. An ad-hoc signature changes with every build, so macOS asks again each time. To sign with a stable identity, put it in `Scripts/signing.local` (git-ignored):
+
+```bash
+security find-identity -v -p codesigning     # list your identities
+echo 'SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"' > Scripts/signing.local
+```
+
+You can also set `SIGN_IDENTITY` in the environment. Without either, the script signs ad-hoc and prints a warning.
+
 Copy `build/Warren.app` to `/Applications` on the other Mac, open it, and grant it Full Disk Access when the app asks. The ad-hoc signature works on your own Macs; Gatekeeper will warn on others (right-click › Open the first time). For wider distribution, sign with a Developer ID certificate and notarize:
 
 ```bash
