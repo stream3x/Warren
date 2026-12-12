@@ -65,3 +65,93 @@ final class ClassifierTests: XCTestCase {
         XCTAssertEqual(classify("/private").group, .system)
     }
 }
+
+@MainActor
+final class GroupTotalsTests: XCTestCase {
+    private func node(_ path: String, _ group: CleanupGroup, size: Int64,
+                      children: [ScanNode] = []) -> ScanNode {
+        let n = ScanNode(name: String(path.split(separator: "/").last ?? ""), path: path,
+                         url: URL(fileURLWithPath: path), isDirectory: true,
+                         classification: Classification(group: group, safety: .review))
+        n.size = size
+        n.children = children
+        for child in children { child.parent = n }
+        return n
+    }
+
+    func testNestedGroupsAreCountedOnce() {
+        // /Users/alex (other, 100) contains Library (appData, 70) which contains Caches (appCaches, 20).
+        let caches = node("/Users/alex/Library/Caches", .appCaches, size: 20)
+        let library = node("/Users/alex/Library", .appData, size: 70, children: [caches])
+        let home = node("/Users/alex", .other, size: 100, children: [library])
+        let root = node("/", .other, size: 100, children: [home])
+
+        let totals = AppModel.groupTotals(in: root)
+        XCTAssertEqual(totals[.appCaches], 20)
+        XCTAssertEqual(totals[.appData], 50)
+        XCTAssertEqual(totals[.other], 30)
+        XCTAssertEqual(totals.values.reduce(0, +), root.size)
+    }
+}
+
+@MainActor
+final class SuggestionTests: XCTestCase {
+    private func node(_ path: String, _ group: CleanupGroup, _ safety: Safety, size: Int64,
+                      isDirectory: Bool = true, children: [ScanNode] = []) -> ScanNode {
+        let n = ScanNode(name: String(path.split(separator: "/").last ?? ""), path: path,
+                         url: URL(fileURLWithPath: path), isDirectory: isDirectory,
+                         classification: Classification(group: group, safety: safety))
+        n.size = size
+        n.children = children
+        for child in children { child.parent = n }
+        return n
+    }
+
+    func testSafeSuggestionsComeFirstAndSmallOnesAreDropped() {
+        let gb: Int64 = 1_000_000_000
+        let npm = node("/Users/alex/.npm", .developerCaches, .safe, size: 2 * gb)
+        let tiny = node("/Users/alex/Library/Caches", .appCaches, .safe, size: 1_000)
+        let docker = node("/Users/alex/Library/Containers/com.docker.docker", .docker, .managed, size: 10 * gb)
+        let home = node("/Users/alex", .other, .review, size: 12 * gb + 1_000,
+                        children: [npm, tiny, docker])
+        let root = node("/", .other, .review, size: home.size, children: [home])
+
+        let model = AppModel()
+        let suggestions = Suggestion.make(from: root, canSelect: model.canSelect)
+
+        XCTAssertEqual(suggestions.map(\.id), ["developerCaches", CleanupGroup.docker.rawValue])
+        XCTAssertEqual(suggestions.first?.size, 2 * gb)
+        XCTAssertTrue(suggestions[0].items.allSatisfy(model.canSelect))
+    }
+
+    func testCombinedSizeCountsNestedItemsOnce() {
+        let brew = node("/Users/alex/Library/Caches/Homebrew", .developerCaches, .safe, size: 2)
+        let caches = node("/Users/alex/Library/Caches", .appCaches, .safe, size: 10, children: [brew])
+        let a = Suggestion(id: "a", title: "", detail: "", symbol: "", safety: .safe, group: nil,
+                           items: [caches], kind: .select)
+        let b = Suggestion(id: "b", title: "", detail: "", symbol: "", safety: .safe, group: nil,
+                           items: [brew], kind: .select)
+        XCTAssertEqual(Suggestion.combinedSize(of: [a, b]), 10)
+    }
+}
+
+final class TreemapPaletteTests: XCTestCase {
+    private func node(_ path: String, _ group: CleanupGroup = .other) -> ScanNode {
+        ScanNode(name: String(path.split(separator: "/").last ?? ""), path: path,
+                 url: URL(fileURLWithPath: path), isDirectory: true,
+                 classification: Classification(group: group, safety: .review))
+    }
+
+    func testSystemFoldersHaveFixedColors() {
+        XCTAssertEqual(TreemapPalette.color(for: node("/System", .system)), TreemapPalette.fixed["/System"])
+        XCTAssertEqual(TreemapPalette.color(for: node("/Users/alex/Library", .appData)),
+                       TreemapPalette.color(for: node("/Users/sam/Library", .appData)))
+    }
+
+    func testOtherFoldersAreStableAndVaried() {
+        XCTAssertEqual(TreemapPalette.stableHash("/Users/alex/code"), TreemapPalette.stableHash("/Users/alex/code"))
+        let colors = Set(["code", "Movies", "Music", "Documents", "Desktop", "Pictures"]
+            .map { "\(TreemapPalette.color(for: node("/Users/alex/\($0)")))" })
+        XCTAssertGreaterThanOrEqual(colors.count, 5)
+    }
+}

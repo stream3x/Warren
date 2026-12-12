@@ -38,6 +38,8 @@ final class AppModel {
     var sidebarSelection: SidebarItem? = .all { didSet { refreshList() } }
     private(set) var listItems: [ScanNode] = []
     private(set) var totals: [SidebarItem: Int64] = [:]
+    private(set) var suggestions: [Suggestion] = []
+    var showsSuggestions = true
 
     var isScanning = false
     var progress = ScanProgress()
@@ -136,13 +138,27 @@ final class AppModel {
     private func recomputeTotals() {
         guard let root else { totals = [:]; return }
         var result: [SidebarItem: Int64] = [.all: root.size]
-        for group in CleanupGroup.allCases {
-            result[.group(group)] = Self.groupRoots(group, in: root).reduce(0) { $0 + $1.size }
+        for (group, total) in Self.groupTotals(in: root) {
+            result[.group(group)] = total
         }
         result[.largeFiles] = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
             .reduce(0) { $0 + $1.size }
         totals = result
+        suggestions = Suggestion.make(from: root, canSelect: canSelect)
         refreshList()
+    }
+
+    /// Bytes per group, each byte counted once: a node contributes only its own bytes
+    /// (its size minus its children's), so a folder in one group that contains folders
+    /// of other groups does not count them again. The totals add up to `root.size`.
+    static func groupTotals(in root: ScanNode) -> [CleanupGroup: Int64] {
+        var result: [CleanupGroup: Int64] = [:]
+        root.walk { node in
+            let own = node.size - node.children.reduce(0) { $0 + $1.size }
+            if own != 0 { result[node.group, default: 0] += own }
+            return true
+        }
+        return result
     }
 
     /// Topmost nodes of a group: where the group starts, without their descendants.
@@ -193,6 +209,16 @@ final class AppModel {
     }
 
     func clearSelection() { selection = [:] }
+
+    func areAllSelected(_ nodes: [ScanNode]) -> Bool {
+        !nodes.isEmpty && nodes.allSatisfy(isSelected)
+    }
+
+    /// Selects every node, or clears them all if they are already selected.
+    func toggleSelection(_ nodes: [ScanNode]) {
+        let select = !areAllSelected(nodes)
+        for node in nodes { setSelected(node, select) }
+    }
 
     /// Selected nodes, minus any whose ancestor is also selected (trashing the parent covers them).
     var effectiveSelection: [ScanNode] {

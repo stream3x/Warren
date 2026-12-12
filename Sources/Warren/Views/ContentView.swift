@@ -5,6 +5,7 @@ struct ContentView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        @Bindable var model = model
         NavigationSplitView {
             SidebarView()
                 .navigationSplitViewColumnWidth(min: 220, ideal: 250)
@@ -25,8 +26,18 @@ struct ContentView: View {
                 }
                 SelectionTrayView()
             }
+            .inspector(isPresented: $model.showsSuggestions) {
+                SuggestionsView()
+                    .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
+            }
         }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Suggestions", systemImage: "sidebar.right") {
+                    model.showsSuggestions.toggle()
+                }
+                .help(model.showsSuggestions ? "Hide Suggestions" : "Show Suggestions")
+            }
             ToolbarItem(placement: .primaryAction) {
                 if model.isScanning {
                     Button("Stop", systemImage: "stop.fill") { model.stopScan() }

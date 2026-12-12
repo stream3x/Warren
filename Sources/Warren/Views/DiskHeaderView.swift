@@ -6,7 +6,7 @@ struct DiskHeaderView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let volume = model.volume {
-                HStack(spacing: 24) {
+                HStack(spacing: 16) {
                     stat("Disk", volume.total.formattedBytes)
                     stat("Used", volume.used.formattedBytes)
                     stat("Free", volume.available.formattedBytes)
@@ -17,6 +17,7 @@ struct DiskHeaderView: View {
                     if let scannedAt = model.scannedAt {
                         Text("Scanned \(scannedAt.formatted(date: .omitted, time: .shortened))")
                             .font(.caption)
+                            .lineLimit(1)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -42,6 +43,8 @@ struct DiskHeaderView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
             Text(value).font(.title3.weight(.medium)).monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
         }
     }
 }

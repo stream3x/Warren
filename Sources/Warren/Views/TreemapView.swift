@@ -54,7 +54,7 @@ struct TreemapView: View {
         let rect = tile.rect.insetBy(dx: 1, dy: 1)
         guard rect.width > 0, rect.height > 0 else { return }
         let dimmed = highlight != nil && tile.node.group != highlight
-        var color = tile.node.group.color
+        var color = TreemapPalette.color(for: tile.node)
         if tile.node.isAggregate { color = color.opacity(0.55) }
         if dimmed { color = Color.gray.opacity(0.25) }
         if tile.depth == 1, tile.node.isDirectory, !tile.node.children.isEmpty {
@@ -168,5 +168,61 @@ extension CleanupGroup {
         case .system: .gray
         case .other: Color(nsColor: .systemGray)
         }
+    }
+}
+
+/// Treemap colors. Well-known macOS folders always get the same color; every other
+/// folder gets its own color derived from its path, so it stays put across rescans and zooms.
+enum TreemapPalette {
+    static let systemSlate = Color(hue: 0.60, saturation: 0.12, brightness: 0.52)
+
+    /// Fixed colors for folders macOS owns or that every Mac has.
+    static let fixed: [String: Color] = [
+        "/System": systemSlate,
+        "/Library": Color(hue: 0.08, saturation: 0.30, brightness: 0.55),
+        "/private": Color(hue: 0.62, saturation: 0.18, brightness: 0.42),
+        "/usr": Color(hue: 0.55, saturation: 0.15, brightness: 0.48),
+        "/bin": Color(hue: 0.55, saturation: 0.15, brightness: 0.48),
+        "/sbin": Color(hue: 0.55, saturation: 0.15, brightness: 0.48),
+        "/opt": Color(hue: 0.13, saturation: 0.35, brightness: 0.55),
+        "/cores": Color(hue: 0.0, saturation: 0.30, brightness: 0.50),
+        "/Applications": Color(hue: 0.60, saturation: 0.65, brightness: 0.85),
+        "/Users": Color(hue: 0.50, saturation: 0.25, brightness: 0.55),
+        "/Users/Shared": Color(hue: 0.50, saturation: 0.20, brightness: 0.45),
+    ]
+
+    /// `~/Library`, `~/.Trash` and friends in any home folder.
+    static let fixedInHome: [String: Color] = [
+        "Library": Color(hue: 0.08, saturation: 0.30, brightness: 0.62),
+        ".Trash": Color(hue: 0.0, saturation: 0.55, brightness: 0.70),
+    ]
+
+    static func color(for node: ScanNode) -> Color {
+        if let color = fixed[node.path] { return color }
+        let parts = node.path.split(separator: "/")
+        if parts.count == 3, parts[0] == "Users", let color = fixedInHome[String(parts[2])] {
+            return color
+        }
+        let hash = stableHash(node.path)
+        if node.group == .system {
+            // Constant slate, with a little brightness change so neighbours stay apart.
+            let shift = Double(hash % 5) * 0.04
+            return Color(hue: 0.60, saturation: 0.12, brightness: 0.44 + shift)
+        }
+        // Spread hues over the whole wheel, with a few saturation/brightness steps.
+        let hue = Double(hash % 360) / 360
+        let saturation = [0.55, 0.70, 0.45][Int((hash / 360) % 3)]
+        let brightness = [0.80, 0.68, 0.90][Int((hash / 1080) % 3)]
+        return Color(hue: hue, saturation: saturation, brightness: brightness)
+    }
+
+    /// FNV-1a: unlike `hashValue`, it gives the same number on every launch.
+    static func stableHash(_ string: String) -> UInt64 {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in string.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01b3
+        }
+        return hash
     }
 }
