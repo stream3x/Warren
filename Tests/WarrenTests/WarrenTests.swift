@@ -22,6 +22,41 @@ final class TreemapLayoutTests: XCTestCase {
         XCTAssertEqual(rects[1], .zero)
         XCTAssertGreaterThan(rects[2].width, 0)
     }
+
+    private func folder(_ name: String, size: Int64, _ children: [ScanNode] = []) -> ScanNode {
+        let n = ScanNode(name: name, path: "/\(name)", url: URL(fileURLWithPath: "/\(name)"),
+                         isDirectory: true, classification: .unclassified)
+        n.size = size
+        n.children = children
+        children.forEach { $0.parent = n }
+        return n
+    }
+
+    func testFolderThatIsMostlyOneSubfolderShowsItsContents() {
+        // /Users is 95% /Users/alex: draw what's in alex, keeping Shared beside it.
+        let docs = folder("Documents", size: 60), library = folder("Library", size: 35)
+        let alex = folder("alex", size: 95, [docs, library])
+        let shared = folder("Shared", size: 5, [folder("x", size: 5)])
+        let users = folder("Users", size: 100, [alex, shared])
+
+        let (items, through) = TreemapLayout.contents(of: users)
+        XCTAssertEqual(through.map(\.name), ["alex"])
+        XCTAssertEqual(items.map(\.name), ["Documents", "Library", "Shared"])
+        XCTAssertEqual(items.reduce(0) { $0 + $1.size }, users.size)
+    }
+
+    func testBalancedFolderIsNotSeenThrough() {
+        let a = folder("a", size: 60, [folder("a1", size: 60)])
+        let b = folder("b", size: 40, [folder("b1", size: 40)])
+        let (items, through) = TreemapLayout.contents(of: folder("top", size: 100, [a, b]))
+        XCTAssertTrue(through.isEmpty)
+        XCTAssertEqual(items.map(\.name), ["a", "b"])
+    }
+
+    func testGroupColorsAreDistinct() {
+        let colors = CleanupGroup.allCases.map(\.mapRGB)
+        XCTAssertEqual(Set(colors).count, colors.count)
+    }
 }
 
 final class ClassifierTests: XCTestCase {
@@ -302,5 +337,27 @@ final class TerminalCommandTests: XCTestCase {
         try check.run()
         check.waitUntilExit()
         XCTAssertEqual(check.terminationStatus, 0)
+    }
+}
+
+@MainActor
+final class MakeupTests: XCTestCase {
+    func testFolderTakesTheGroupOfMostOfItsBytes() {
+        func node(_ path: String, _ group: CleanupGroup, _ safety: Safety, size: Int64, _ children: [ScanNode] = []) -> ScanNode {
+            let n = ScanNode(name: path, path: path, url: URL(fileURLWithPath: path), isDirectory: true,
+                             classification: Classification(group: group, safety: safety))
+            n.size = size
+            n.children = children
+            children.forEach { $0.parent = n }
+            return n
+        }
+        // ~/Library is "Other files" but 80 of its 100 bytes are Application data.
+        let support = node("/L/Application Support", .appData, .review, size: 80)
+        let caches = node("/L/Caches", .appCaches, .safe, size: 15)
+        let library = node("/L", .other, .review, size: 100, [support, caches])
+
+        let makeup = AppModel.makeup(of: library)
+        XCTAssertEqual(makeup.group, .appData)
+        XCTAssertEqual(makeup.safety, .review)
     }
 }

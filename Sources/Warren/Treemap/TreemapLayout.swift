@@ -80,13 +80,36 @@ struct TreemapTile {
     let rect: CGRect
     let depth: Int
     let top: ScanNode
+    /// For a level-1 tile: the folders it was seen through to fill it (see `contents(of:)`).
+    var through: [ScanNode] = []
 }
 
 extension TreemapLayout {
     static let headerHeight: CGFloat = 16
     static let maxTilesPerLevel = 400
+    /// A subfolder holding at least this share of its folder is seen through.
+    static let seeThroughShare = 0.9
+    static let maxSeeThrough = 3
 
-    /// Two levels: the focused folder's children, and inside large ones, their children.
+    /// What to draw inside `node`: its children, except that a child holding nearly all the space
+    /// is replaced by its own children (a few levels at most). So /Users, which is almost all
+    /// /Users/alex, shows what's in alex instead of one blank tile. Areas stay true: the other
+    /// children are kept beside the opened one. Largest first.
+    static func contents(of node: ScanNode) -> (items: [ScanNode], through: [ScanNode]) {
+        var items = node.children
+        var through: [ScanNode] = []
+        while through.count < maxSeeThrough, node.size > 0,
+              let big = items.max(by: { $0.size < $1.size }),
+              big.isDirectory, !big.children.isEmpty,
+              Double(big.size) >= seeThroughShare * Double(node.size) {
+            items.removeAll { $0 === big }
+            items += big.children
+            through.append(big)
+        }
+        return (items.sorted { $0.size > $1.size }, through)
+    }
+
+    /// Two levels: the focused folder's children, and inside large ones, their contents.
     static func tiles(for focus: ScanNode?, in rect: CGRect) -> [TreemapTile] {
         guard let focus else { return [] }
         return tiles(for: focus.children, in: rect)
@@ -99,12 +122,15 @@ extension TreemapLayout {
         let rects = squarify(children.map { Double($0.size) }, in: rect)
 
         for (child, childRect) in zip(children, rects) where childRect.width >= 1 && childRect.height >= 1 {
+            let index = tiles.count
             tiles.append(TreemapTile(node: child, rect: childRect, depth: 1, top: child))
             guard child.isDirectory, !child.children.isEmpty,
                   childRect.width > 80, childRect.height > 50 else { continue }
+            let (items, through) = contents(of: child)
+            tiles[index].through = through
             let inner = CGRect(x: childRect.minX + 2, y: childRect.minY + headerHeight,
                                width: childRect.width - 4, height: childRect.height - headerHeight - 2)
-            let grandchildren = Array(child.children.prefix(maxTilesPerLevel))
+            let grandchildren = Array(items.prefix(maxTilesPerLevel))
             let innerRects = squarify(grandchildren.map { Double($0.size) }, in: inner)
             for (grandchild, r) in zip(grandchildren, innerRects) where r.width >= 1 && r.height >= 1 {
                 tiles.append(TreemapTile(node: grandchild, rect: r, depth: 2, top: child))

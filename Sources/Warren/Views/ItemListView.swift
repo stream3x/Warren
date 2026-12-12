@@ -85,6 +85,9 @@ struct ItemListView: View {
                 .width(100)
             }
         }
+        .onChange(of: model.revealedNode?.id) { _, id in
+            if let id { tableSelection = [id] }
+        }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .alternatingRowBackgrounds(.disabled)

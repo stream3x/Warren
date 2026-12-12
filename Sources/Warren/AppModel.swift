@@ -119,6 +119,16 @@ final class AppModel {
         focus = node
     }
 
+    /// A node for the item list to select, set by the map's "Show in List".
+    var revealedNode: ScanNode?
+
+    /// Lists the node's folder and selects the node in the list.
+    func showInList(_ node: ScanNode) {
+        sidebarSelection = .all
+        focus = node.parent ?? root
+        revealedNode = node
+    }
+
     func zoomOut() {
         guard let parent = focus?.parent else { return }
         // While a group or suggestion is shown, stepping out of one of its items goes back to its map.
@@ -210,7 +220,42 @@ final class AppModel {
         blockedSections.contains { $0.reason == .otherAccounts }
     }
 
+    /// What most of a folder's bytes are, by group and by safety. A folder's own label can
+    /// differ: ~/Library is "Other files" but mostly Application data. Cached until the next scan.
+    struct Makeup {
+        let group: CleanupGroup
+        let safety: Safety
+    }
+
+    @ObservationIgnored private var makeupCache: [ObjectIdentifier: Makeup] = [:]
+
+    func makeup(of node: ScanNode) -> Makeup {
+        guard node.isDirectory, !node.children.isEmpty else {
+            return Makeup(group: node.group, safety: node.safety)
+        }
+        if let cached = makeupCache[ObjectIdentifier(node)] { return cached }
+        let makeup = Self.makeup(of: node)
+        makeupCache[ObjectIdentifier(node)] = makeup
+        return makeup
+    }
+
+    static func makeup(of node: ScanNode) -> Makeup {
+        var groups: [CleanupGroup: Int64] = [:]
+        var safety: [Safety: Int64] = [:]
+        node.walk { n in
+            let own = n.size - n.children.reduce(0) { $0 + $1.size }
+            if own > 0 {
+                groups[n.group, default: 0] += own
+                safety[n.safety, default: 0] += own
+            }
+            return true
+        }
+        return Makeup(group: groups.max { $0.value < $1.value }?.key ?? node.group,
+                      safety: safety.max { $0.value < $1.value }?.key ?? node.safety)
+    }
+
     private func recomputeTotals() {
+        makeupCache = [:]
         guard let root else { totals = [:]; return }
         var result: [SidebarItem: Int64] = [.all: root.size]
         for (group, total) in Self.groupTotals(in: root) {

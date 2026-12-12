@@ -1,18 +1,48 @@
 import AppKit
 import SwiftUI
 
+/// What the map's colors mean.
+enum TreemapColorMode: String, CaseIterable, Identifiable {
+    case folders, groups, safety
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .folders: "Folders"
+        case .groups: "Groups"
+        case .safety: "Safety"
+        }
+    }
+}
+
 struct TreemapView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("treemapColorMode") private var colorMode: TreemapColorMode = .folders
     @State private var hovered: ScanNode?
+    @State private var bounds: CGRect = .zero
+    /// Set for one frame when the map zooms, then animated back to nil.
+    @State private var zoom: ZoomTransition?
+    /// The focus before the latest change, to know where a zoom starts.
+    @State private var previousFocus: ScanNode?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            BreadcrumbView()
+            HStack {
+                BreadcrumbView()
+                Picker("Color by", selection: $colorMode) {
+                    ForEach(TreemapColorMode.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+                .help("Color the map by folder, by group, or by how safe it is to remove")
+            }
             GeometryReader { geo in
                 let bounds = CGRect(origin: .zero, size: geo.size)
-                let tiles = model.mapScope != nil
-                    ? TreemapLayout.tiles(for: model.listItems, in: bounds)
-                    : TreemapLayout.tiles(for: model.focus, in: bounds)
+                let tiles = layout(focus: model.focus, in: bounds)
                 let highlight = model.highlightedGroup
 
                 Canvas { context, _ in
@@ -20,6 +50,8 @@ struct TreemapView: View {
                         draw(tile, highlight: highlight, in: &context)
                     }
                 }
+                .modifier(ZoomEffect(transition: zoom, bounds: bounds))
+                .clipped()
                 .contentShape(Rectangle())
                 .onContinuousHover { phase in
                     switch phase {
@@ -35,20 +67,99 @@ struct TreemapView: View {
                         handleTap(tile)
                     }
                 )
+                .contextMenu { if let node = hovered { menu(for: node) } }
+                .onAppear { self.bounds = bounds }
+                .onChange(of: geo.size) { _, size in self.bounds = CGRect(origin: .zero, size: size) }
             }
-            hoverLine
+            footer
         }
         .padding([.horizontal, .top])
         .padding(.bottom, 6)
+        .onAppear { previousFocus = model.focus }
+        .onChange(of: model.focus?.id) {
+            animateZoom(from: previousFocus, to: model.focus)
+            previousFocus = model.focus
+            hovered = nil  // the old tile under the pointer is gone
+        }
     }
 
-    // Click a folder to zoom in. Command-click anything to add it to the selection.
+    /// The tiles for a given focus: a picked group's or suggestion's items at the top level,
+    /// otherwise the focused folder.
+    private func layout(focus: ScanNode?, in bounds: CGRect) -> [TreemapTile] {
+        let scoped = model.highlightedGroup != nil || model.shownSuggestion != nil
+        if scoped, focus == nil || focus === model.root {
+            return TreemapLayout.tiles(for: model.listItems, in: bounds)
+        }
+        return TreemapLayout.tiles(for: focus, in: bounds)
+    }
+
+    // MARK: - Interaction
+
+    // Click a folder to zoom into it. Command-click anything to add it to the selection.
     private func handleTap(_ tile: TreemapTile) {
         if NSEvent.modifierFlags.contains(.command) {
             let node = tile.node
             model.setSelected(node, !model.isSelected(node))
+        } else if tile.node.isDirectory, !tile.node.children.isEmpty {
+            model.zoom(into: tile.node)
         } else {
             model.zoom(into: tile.top)
+        }
+    }
+
+    @ViewBuilder
+    private func menu(for node: ScanNode) -> some View {
+        if node.isDirectory, !node.children.isEmpty {
+            Button("Zoom In") { model.zoom(into: node) }
+        }
+        Button("Show in List") { model.showInList(node) }
+        Button("Reveal in Finder") { model.revealInFinder(node) }
+        Button("Copy Path") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(node.path, forType: .string)
+        }
+        if model.canSelect(node) {
+            Divider()
+            Button(model.isSelected(node) ? "Deselect" : "Select for Removal") {
+                model.setSelected(node, !model.isSelected(node))
+            }
+        }
+    }
+
+    /// Zooming in grows the tile that was clicked to fill the map; zooming out shrinks the
+    /// old view back into its tile.
+    private func animateZoom(from oldNode: ScanNode?, to newNode: ScanNode?) {
+        guard !reduceMotion, bounds.width > 0, let oldNode, let newNode else { return }
+        var transition: ZoomTransition?
+        if newNode.ancestors.contains(where: { $0 === oldNode }) {
+            // In: find where the new focus (or the tile containing it) sat in the old map.
+            let oldTiles = layout(focus: oldNode, in: bounds)
+            let path = [newNode] + newNode.ancestors
+            if let tile = oldTiles.first(where: { tile in path.contains { $0 === tile.node } }) {
+                transition = ZoomTransition(rect: tile.rect, inward: true)
+            }
+        } else if oldNode.ancestors.contains(where: { $0 === newNode }) {
+            // Out: find where the old focus sits in the new map.
+            let newTiles = layout(focus: newNode, in: bounds)
+            let path = [oldNode] + oldNode.ancestors
+            if let tile = newTiles.first(where: { tile in path.contains { $0 === tile.node } }) {
+                transition = ZoomTransition(rect: tile.rect, inward: false)
+            }
+        }
+        guard let transition else { return }
+        zoom = transition
+        DispatchQueue.main.async {
+            withAnimation(.easeOut(duration: 0.28)) { zoom = nil }
+        }
+    }
+
+    // MARK: - Drawing
+
+    private func rgb(for node: ScanNode) -> RGB {
+        switch colorMode {
+        case .folders: TreemapPalette.rgb(for: node)
+        case .groups: model.makeup(of: node).group.mapRGB
+        case .safety: model.makeup(of: node).safety.rgb
         }
     }
 
@@ -56,13 +167,12 @@ struct TreemapView: View {
         let rect = tile.rect.insetBy(dx: 1, dy: 1)
         guard rect.width > 0, rect.height > 0 else { return }
         let dimmed = highlight != nil && tile.node.group != highlight
-        let rgb = TreemapPalette.rgb(for: tile.node)
+        let rgb = rgb(for: tile.node)
         var color = rgb.color
         if tile.node.isAggregate { color = color.opacity(0.55) }
         if dimmed { color = Theme.cream.opacity(0.06) }
-        if tile.depth == 1, tile.node.isDirectory, !tile.node.children.isEmpty {
-            color = color.opacity(dimmed ? 1 : 0.35)
-        }
+        let isHeader = tile.depth == 1 && tile.node.isDirectory && !tile.node.children.isEmpty
+        if isHeader { color = color.opacity(dimmed ? 1 : 0.35) }
 
         let path = Path(roundedRect: rect, cornerRadius: 3)
         context.fill(path, with: .color(color))
@@ -73,23 +183,66 @@ struct TreemapView: View {
             context.stroke(path, with: .color(Theme.cream.opacity(0.85)), lineWidth: 1.5)
         }
 
-        // Labels: folder headers on level 1, names inside tiles big enough to read.
-        let labelRect = CGRect(x: rect.minX + 4, y: rect.minY + 1, width: rect.width - 8, height: 14)
-        if tile.depth == 1, rect.width > 60, rect.height > 18 {
-            let label = Text("\(tile.node.name)  \(tile.node.size.formattedBytes)")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Theme.text)
-            context.draw(label, in: labelRect)
-        } else if tile.depth == 2, rect.width > 70, rect.height > 28 {
-            let label = Text(tile.node.name)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(dimmed ? Theme.secondaryText : TreemapPalette.labelColor(on: rgb))
-            context.draw(label, in: labelRect)
+        let textColor = dimmed ? Theme.secondaryText
+            : (isHeader ? Theme.text : TreemapPalette.labelColor(on: rgb))
+        let width = rect.width - 8
+        let size = tile.node.size.formattedBytes
+
+        if tile.depth == 1 {
+            guard rect.height > 18 else { return }
+            // Header: the folder (and any folders seen through), with its size if it fits.
+            // Shorter forms keep the tile's own folder name; showing only the deepest folder
+            // would pass "Group Containers › … › Media" off as "Media".
+            let names = ([tile.node] + tile.through).map(\.name)
+            let full = names.joined(separator: " › ")
+            let first = tile.node.name
+            var candidates = ["\(full)  \(size)", full]
+            if names.count > 2, let last = names.last {
+                candidates += ["\(first) › … › \(last)  \(size)", "\(first) › … › \(last)"]
+            }
+            if names.count > 1 {
+                candidates += ["\(first) › …  \(size)", "\(first) › …"]
+            }
+            candidates += ["\(first)  \(size)", first]
+            if let label = fitting(candidates, width: width, font: .system(size: 11, weight: .medium),
+                                   color: isHeader ? Theme.text : textColor, in: context) {
+                context.draw(label, at: CGPoint(x: rect.minX + 4, y: rect.minY + 1), anchor: .topLeading)
+            }
+            if !isHeader, rect.height > 34,
+               let sizeLabel = fitting([size], width: width, font: .system(size: 10),
+                                       color: textColor.opacity(0.8), in: context) {
+                // A leaf at the top level (a big file): size under the name.
+                context.draw(sizeLabel, at: CGPoint(x: rect.minX + 4, y: rect.minY + 15), anchor: .topLeading)
+            }
+        } else if rect.height > 16 {
+            // Inside a folder: the name, and the size underneath when there's room for both.
+            guard let name = fitting([tile.node.name], width: width, font: .system(size: 10, weight: .medium),
+                                     color: textColor, in: context) else { return }
+            context.draw(name, at: CGPoint(x: rect.minX + 4, y: rect.minY + 2), anchor: .topLeading)
+            if rect.height > 32, let sizeLabel = fitting([size], width: width, font: .system(size: 10),
+                                                         color: textColor.opacity(0.8), in: context) {
+                context.draw(sizeLabel, at: CGPoint(x: rect.minX + 4, y: rect.minY + 15), anchor: .topLeading)
+            }
         }
     }
 
+    /// The first candidate that fits the width, or nil: a label is shown whole or not at all.
+    private func fitting(_ candidates: [String], width: CGFloat, font: Font, color: Color,
+                         in context: GraphicsContext) -> GraphicsContext.ResolvedText? {
+        guard width > 8 else { return nil }
+        for candidate in candidates {
+            let resolved = context.resolve(Text(candidate).font(font).foregroundStyle(color))
+            if resolved.measure(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: 20)).width <= width {
+                return resolved
+            }
+        }
+        return nil
+    }
+
+    // MARK: - Footer
+
     @ViewBuilder
-    private var hoverLine: some View {
+    private var footer: some View {
         if let node = hovered {
             HStack(spacing: 8) {
                 Text(node.path).lineLimit(1).truncationMode(.middle)
@@ -98,11 +251,82 @@ struct TreemapView: View {
                 Text(node.group.rawValue).foregroundStyle(.secondary)
             }
             .font(.callout)
+        } else if colorMode != .folders {
+            legend
         } else {
-            Text("Click a folder to zoom in · ⌘-click to select")
+            Text("Click a folder to zoom in · Right-click for more · ⌘-click to select")
                 .font(.callout)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
+    }
+
+    /// What the colors mean, for what's on the map now, biggest first.
+    private var legend: some View {
+        let entries: [(String, RGB)] = {
+            switch colorMode {
+            case .folders:
+                return []
+            case .safety:
+                return Safety.allCases.map { ($0.rawValue, $0.rgb) }
+            case .groups:
+                let tiles = layout(focus: model.focus, in: bounds)
+                var area: [CleanupGroup: CGFloat] = [:]
+                for tile in tiles where tile.depth == 2 || tile.node.children.isEmpty || !tile.node.isDirectory {
+                    area[model.makeup(of: tile.node).group, default: 0] += tile.rect.width * tile.rect.height
+                }
+                return area.sorted { $0.value > $1.value }.map { ($0.key.rawValue, $0.key.mapRGB) }
+            }
+        }()
+        return HStack(spacing: 12) {
+            ForEach(entries, id: \.0) { name, rgb in
+                HStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 2).fill(rgb.color).frame(width: 10, height: 10)
+                    Text(name).foregroundStyle(Theme.secondaryText)
+                }
+                .fixedSize()
+            }
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
+    }
+}
+
+/// Where a zoom starts: the tile that grows to fill the map (in) or that the old map shrinks into (out).
+struct ZoomTransition: Equatable {
+    let rect: CGRect
+    let inward: Bool
+}
+
+/// Scales the map from a tile's rectangle to the full bounds; animating `transition` to nil
+/// plays the zoom.
+private struct ZoomEffect: ViewModifier {
+    let transition: ZoomTransition?
+    let bounds: CGRect
+
+    func body(content: Content) -> some View {
+        let (scale, offset) = transform
+        content
+            .scaleEffect(x: scale.width, y: scale.height, anchor: .topLeading)
+            .offset(x: offset.x, y: offset.y)
+            .opacity(transition == nil ? 1 : 0.4)
+    }
+
+    private var transform: (CGSize, CGPoint) {
+        guard let transition, bounds.width > 0, bounds.height > 0,
+              transition.rect.width > 0, transition.rect.height > 0 else {
+            return (CGSize(width: 1, height: 1), .zero)
+        }
+        let r = transition.rect
+        if transition.inward {
+            // New map starts squeezed into the clicked tile.
+            return (CGSize(width: r.width / bounds.width, height: r.height / bounds.height),
+                    CGPoint(x: r.minX, y: r.minY))
+        }
+        // New map starts blown up so the old focus's tile fills the view.
+        let sx = bounds.width / r.width, sy = bounds.height / r.height
+        return (CGSize(width: sx, height: sy), CGPoint(x: -r.minX * sx, y: -r.minY * sy))
     }
 }
 
@@ -125,17 +349,41 @@ struct BreadcrumbView: View {
                     .monospacedDigit()
                     .foregroundStyle(Theme.secondaryText)
             } else {
-                ForEach(Array(model.breadcrumb.enumerated()), id: \.offset) { index, node in
-                    if index > 0 {
-                        Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                // The whole path if it fits; otherwise the start and the last folders, then just the last.
+                let crumbs = model.breadcrumb
+                ViewThatFits(in: .horizontal) {
+                    trail(crumbs.map(Optional.some))
+                    if crumbs.count > 3 {
+                        trail([crumbs.first, nil] + crumbs.suffix(2))
                     }
-                    Button(node.name) { model.focus = node }
-                        .buttonStyle(.borderless)
+                    if crumbs.count > 2 {
+                        trail([crumbs.first, nil, crumbs.last])
+                    }
+                    trail([crumbs.last])
                 }
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .font(.callout)
+    }
+
+    /// Breadcrumb buttons; nil stands for folders left out ("…").
+    private func trail(_ nodes: [ScanNode?]) -> some View {
+        HStack(spacing: 4) {
+            ForEach(Array(nodes.enumerated()), id: \.offset) { index, node in
+                if index > 0 {
+                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                }
+                if let node {
+                    Button(node.name) { model.focus = node }
+                        .buttonStyle(.borderless)
+                        .lineLimit(1)
+                        .fixedSize()
+                } else {
+                    Text("…").foregroundStyle(Theme.secondaryText)
+                }
+            }
+        }
     }
 }
 
@@ -222,5 +470,36 @@ enum TreemapPalette {
             hash = hash &* 0x0000_0100_0000_01b3
         }
         return hash
+    }
+}
+
+extension CleanupGroup {
+    /// Map colors when coloring by group: one distinct color per group, from the icon palette.
+    var mapRGB: RGB {
+        switch self {
+        case .applications: Theme.blueRGB
+        case .appData: Theme.purpleRGB
+        case .appCaches: Theme.tealRGB
+        case .developerCaches: Theme.orangeRGB
+        case .buildOutput: Theme.yellowRGB
+        case .xcode: Theme.blueRGB.mixed(with: Theme.creamRGB, 0.35)
+        case .docker: Theme.purpleRGB.mixed(with: Theme.navyRGB, 0.40)
+        case .downloads: Theme.tealRGB.mixed(with: Theme.creamRGB, 0.40)
+        case .media: Theme.coralRGB
+        case .trash: Theme.coralRGB.mixed(with: Theme.navyRGB, 0.40)
+        case .otherUsers: Theme.tanRGB.mixed(with: Theme.navyRGB, 0.45)
+        case .system: TreemapPalette.systemSlate
+        case .other: Theme.tanRGB
+        }
+    }
+}
+
+extension Safety {
+    var rgb: RGB {
+        switch self {
+        case .safe: Theme.tealRGB
+        case .review: Theme.yellowRGB
+        case .managed: Theme.purpleRGB
+        }
     }
 }
