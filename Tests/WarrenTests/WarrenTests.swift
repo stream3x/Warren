@@ -361,3 +361,53 @@ final class MakeupTests: XCTestCase {
         XCTAssertEqual(makeup.safety, .review)
     }
 }
+
+final class ItemListRowsTests: XCTestCase {
+    private func file(_ name: String, size: Int64, accessed: Date? = nil) -> ScanNode {
+        let n = ScanNode(name: name, path: "/data/\(name)", url: URL(fileURLWithPath: "/data/\(name)"),
+                         isDirectory: false, classification: .unclassified)
+        n.size = size
+        n.lastAccess = accessed
+        return n
+    }
+
+    private let bySize = [KeyPathComparator(\ScanNode.size, order: .reverse)]
+
+    func testSmallItemsAreFoldedUntilShown() {
+        let items = [file("big", size: 5_000_000), file("tiny", size: 10), file("small", size: 900_000)]
+        let folded = ItemListRows(items: items, filter: "", showsSmall: false, sortOrder: bySize)
+        XCTAssertEqual(folded.shown.map(\.name), ["big"])
+        XCTAssertEqual(folded.hiddenSmallCount, 2)
+        XCTAssertEqual(folded.hiddenSmallBytes, 900_010)
+
+        let all = ItemListRows(items: items, filter: "", showsSmall: true, sortOrder: bySize)
+        XCTAssertEqual(all.shown.map(\.name), ["big", "small", "tiny"])
+        XCTAssertEqual(all.hiddenSmallCount, 0)
+    }
+
+    func testFilterMatchesNameOrPathIgnoringCase() {
+        let items = [file("Movie.mov", size: 5_000_000), file("notes.txt", size: 2_000_000)]
+        let rows = ItemListRows(items: items, filter: "MOV", showsSmall: false, sortOrder: bySize)
+        XCTAssertEqual(rows.shown.map(\.name), ["Movie.mov"])
+        let byPath = ItemListRows(items: items, filter: "/data/", showsSmall: false, sortOrder: bySize)
+        XCTAssertEqual(byPath.shown.count, 2)
+    }
+
+    func testSortsByLastOpenedWithUnknownOldest() {
+        let items = [file("never", size: 3_000_000),
+                     file("new", size: 2_000_000, accessed: Date(timeIntervalSince1970: 2_000)),
+                     file("old", size: 4_000_000, accessed: Date(timeIntervalSince1970: 1_000))]
+        let rows = ItemListRows(items: items, filter: "", showsSmall: false,
+                                sortOrder: [KeyPathComparator(\ScanNode.lastAccessForSorting)])
+        XCTAssertEqual(rows.shown.map(\.name), ["never", "old", "new"])
+    }
+
+    func testFolderKeepsNewestAccessDate() {
+        let folder = ScanNode(name: "f", path: "/f", url: URL(fileURLWithPath: "/f"),
+                              isDirectory: true, classification: .unclassified)
+        folder.noteAccess(Date(timeIntervalSince1970: 100))
+        folder.noteAccess(nil)
+        folder.noteAccess(Date(timeIntervalSince1970: 50))
+        XCTAssertEqual(folder.lastAccess, Date(timeIntervalSince1970: 100))
+    }
+}

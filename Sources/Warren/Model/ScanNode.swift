@@ -9,6 +9,15 @@ enum Safety: String, Sendable, CaseIterable {
     /// Remove only through the owning app or command (Docker, simulators, games, system).
     case managed = "Managed"
 
+    /// For sorting: Safe first, then Review, then Managed.
+    var sortRank: Int {
+        switch self {
+        case .safe: 0
+        case .review: 1
+        case .managed: 2
+        }
+    }
+
     var explanation: String {
         switch self {
         case .safe: "Re-created automatically when needed."
@@ -115,6 +124,15 @@ final class ScanNode: Identifiable, @unchecked Sendable {
         while let n = node { result.append(n); node = n.parent }
         return result
     }
+
+    /// Keeps the newest date: for a folder, when anything inside it was last opened.
+    func noteAccess(_ date: Date?) {
+        guard let date else { return }
+        if lastAccess.map({ date > $0 }) ?? true { lastAccess = date }
+    }
+
+    /// For sorting by date: never-opened (unknown) sorts as oldest.
+    var lastAccessForSorting: Date { lastAccess ?? .distantPast }
 
     func sortChildren() {
         children.sort { $0.size > $1.size }

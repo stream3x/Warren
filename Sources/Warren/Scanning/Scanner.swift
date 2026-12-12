@@ -96,6 +96,7 @@ final class Scanner: @unchecked Sendable {
                 rootNode.children.append(child)
                 rootNode.size += child.size
                 rootNode.fileCount += child.fileCount
+                rootNode.noteAccess(child.lastAccess)
                 startNext()
             }
         }
@@ -132,6 +133,7 @@ final class Scanner: @unchecked Sendable {
                 node.children.append(sub)
                 node.size += sub.size
                 node.fileCount += sub.fileCount
+                node.noteAccess(sub.lastAccess)
             } else {
                 addFile(child, values: values, to: node, smallBytes: &smallBytes, smallCount: &smallCount)
             }
@@ -167,6 +169,8 @@ final class Scanner: @unchecked Sendable {
 
         node.size += size
         node.fileCount += 1
+        // A folder was last opened when anything in it was.
+        node.noteAccess(values.contentAccessDate)
         count(bytes: size, path: url.path)
 
         if size >= Self.keepFileThreshold {
