@@ -7,6 +7,9 @@ enum SidebarItem: Hashable {
     case largeFiles
     case oldFiles
     case group(CleanupGroup)
+    case blocked
+    /// One card from the Suggestions panel: exactly the items it would clean up.
+    case suggestion(String)
 
     var title: String {
         switch self {
@@ -14,6 +17,8 @@ enum SidebarItem: Hashable {
         case .largeFiles: "Large files"
         case .oldFiles: "Not opened in a year"
         case .group(let group): group.rawValue
+        case .blocked: "Folders blocked"
+        case .suggestion: "Suggestion"
         }
     }
 
@@ -23,6 +28,8 @@ enum SidebarItem: Hashable {
         case .largeFiles: "doc.badge.arrow.up"
         case .oldFiles: "clock.arrow.circlepath"
         case .group(let group): group.symbol
+        case .blocked: "lock"
+        case .suggestion: "lightbulb"
         }
     }
 }
@@ -37,8 +44,8 @@ final class AppModel {
     var focus: ScanNode? { didSet { refreshList() } }
     var sidebarSelection: SidebarItem? = .all {
         didSet {
-            // Picking a group starts its map from the top, showing that group's items.
-            if case .group = sidebarSelection, focus !== root { focus = root }
+            // Picking a group or a suggestion starts its map from the top, showing its items.
+            if (highlightedGroup != nil || shownSuggestion != nil), focus !== root { focus = root }
             refreshList()
         }
     }
@@ -110,9 +117,10 @@ final class AppModel {
 
     func zoomOut() {
         guard let parent = focus?.parent else { return }
-        // While a group is picked, stepping out of one of its items goes back to the group's map.
-        if let group = highlightedGroup,
-           parent.group != group || listItems.contains(where: { $0 === focus }) {
+        // While a group or suggestion is shown, stepping out of one of its items goes back to its map.
+        let leavesGroup = highlightedGroup.map { parent.group != $0 } ?? false
+        let isScoped = highlightedGroup != nil || shownSuggestion != nil
+        if isScoped, leavesGroup || listItems.contains(where: { $0 === focus }) {
             focus = root
         } else {
             focus = parent
@@ -124,16 +132,38 @@ final class AppModel {
         return (focus.ancestors.reversed()) + [focus]
     }
 
+    /// Folders the scan couldn't read, sorted by why.
+    var blockedSections: [BlockedSection] {
+        BlockedFolders.sections(for: unreadable, hasFullDiskAccess: hasFullDiskAccess)
+    }
+
     var highlightedGroup: CleanupGroup? {
         if case .group(let group) = sidebarSelection { return group }
         return nil
     }
 
-    /// The group whose items the map shows instead of the disk's top level:
-    /// set while a group is picked and the map isn't zoomed into a folder.
-    var mappedGroup: CleanupGroup? {
-        guard let group = highlightedGroup, focus == nil || focus === root else { return nil }
-        return group
+    /// The suggestion whose items the map and list show, when one was picked in the panel.
+    var shownSuggestion: Suggestion? {
+        guard case .suggestion(let id) = sidebarSelection else { return nil }
+        return suggestions.first { $0.id == id }
+    }
+
+    /// What the map shows instead of the disk's top level: a picked group's or suggestion's
+    /// items, while the map isn't zoomed into a folder. Nil means the map shows `focus`.
+    struct MapScope: Equatable {
+        let title: String
+        let size: Int64
+    }
+
+    var mapScope: MapScope? {
+        guard focus == nil || focus === root else { return nil }
+        if let group = highlightedGroup {
+            return MapScope(title: group.rawValue, size: totals[.group(group)] ?? 0)
+        }
+        if let suggestion = shownSuggestion {
+            return MapScope(title: suggestion.title, size: suggestion.size)
+        }
+        return nil
     }
 
     // MARK: - Lists
@@ -145,6 +175,10 @@ final class AppModel {
             listItems = (focus ?? root).children
         case .group(let group):
             listItems = Self.groupItems(group, in: root)
+        case .blocked:
+            listItems = []
+        case .suggestion:
+            listItems = (shownSuggestion?.items ?? []).sorted { $0.size > $1.size }
         case .largeFiles:
             listItems = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
         case .oldFiles:

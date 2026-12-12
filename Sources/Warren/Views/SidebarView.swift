@@ -21,8 +21,13 @@ struct SidebarView: View {
             if !model.unreadable.isEmpty || !model.hasFullDiskAccess {
                 Section("Not scanned") {
                     if !model.unreadable.isEmpty {
-                        Label("\(model.unreadable.count) folders blocked", systemImage: "lock")
-                            .help(model.unreadable.prefix(20).joined(separator: "\n"))
+                        Label {
+                            Text("\(model.unreadable.count) folders blocked").foregroundStyle(Theme.text)
+                        } icon: {
+                            Image(systemName: "lock").foregroundStyle(Theme.yellow)
+                        }
+                        .help("Show which folders the scan couldn't read, and why")
+                        .tag(SidebarItem.blocked)
                     }
                     if model.root != nil, model.unaccountedBytes > 0 {
                         Label("\(model.unaccountedBytes.formattedBytes) not visible to scan", systemImage: "eye.slash")
@@ -62,6 +67,8 @@ struct SidebarView: View {
         case .largeFiles: Theme.orange
         case .oldFiles: Theme.tan
         case .group(let group): group.color
+        case .blocked: Theme.yellow
+        case .suggestion: Theme.teal
         }
     }
 }

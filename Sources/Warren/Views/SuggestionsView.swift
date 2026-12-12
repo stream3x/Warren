@@ -13,27 +13,64 @@ struct SuggestionsView: View {
             } else if model.suggestions.isEmpty {
                 placeholder("Nothing worth cleaning right now.")
             } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        summary
-                        ForEach(model.suggestions) { SuggestionCard(suggestion: $0) }
+                GeometryReader { geo in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Suggestions")
+                                .font(.headline)
+                                .foregroundStyle(Theme.secondaryText)
+                            summary
+                            ForEach(model.suggestions) { SuggestionCard(suggestion: $0) }
+                        }
+                        .padding(.horizontal)
+                        .padding(.vertical, 12)
+                        .padding(.top, geo.safeAreaInsets.top)
                     }
-                    .padding()
+                    // In the inspector the scroll view adds its own toolbar inset on top of the
+                    // safe area, leaving an empty band. Ignore both and pad by the toolbar once.
+                    .ignoresSafeArea(.container, edges: .top)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// Everything the Safe suggestions would remove.
+    private var safeItems: [ScanNode] {
+        model.suggestions
+            .filter { $0.safety == .safe && $0.kind.isSelectable }
+            .flatMap(\.items)
+    }
+
     private var summary: some View {
         let safe = Suggestion.combinedSize(of: model.suggestions.filter { $0.safety == .safe })
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(safe.formattedBytes)
-                .font(.largeTitle.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(Theme.teal)
-            Text("can be freed safely")
-                .foregroundStyle(Theme.secondaryText)
+        let items = safeItems
+        let allSelected = model.areAllSelected(items)
+        return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(safe.formattedBytes)
+                    .font(.largeTitle.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.teal)
+                Text("can be freed safely")
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            if !items.isEmpty {
+                Button {
+                    model.toggleSelection(items)
+                } label: {
+                    Text(allSelected ? "Deselect all safe" : "Select all safe")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(allSelected ? Theme.cream.opacity(0.25) : Theme.accent)
+            }
+            if model.selectionSize > 0 {
+                Label("\(model.selectionSize.formattedBytes) selected", systemImage: "checkmark.circle.fill")
+                    .font(.callout)
+                    .foregroundStyle(Theme.text)
+            }
         }
         .padding(.bottom, 4)
     }
@@ -55,6 +92,8 @@ private struct SuggestionCard: View {
     @Environment(AppModel.self) private var model
     let suggestion: Suggestion
 
+    private var isShown: Bool { model.sidebarSelection == .suggestion(suggestion.id) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -75,39 +114,101 @@ private struct SuggestionCard: View {
                 .font(.callout)
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+            if case .instructions(let text) = suggestion.kind {
+                InstructionsView(text: text)
+            }
             HStack(spacing: 8) {
                 SafetyBadge(safety: suggestion.safety)
-                Text("\(suggestion.items.count) item\(suggestion.items.count == 1 ? "" : "s")")
+                Text("\(suggestion.items.count.formatted()) item\(suggestion.items.count == 1 ? "" : "s")")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if let group = suggestion.group {
-                    Button("Show") { model.sidebarSelection = .group(group) }
-                        .controlSize(.small)
+                    .foregroundStyle(Theme.secondaryText)
+                Spacer(minLength: 4)
+                Button("Show", action: show)
+                    .buttonStyle(.bordered)
+                    .help("Show these items in the map and list")
+                if suggestion.kind.isSelectable {
+                    let allSelected = model.areAllSelected(suggestion.items)
+                    Button(allSelected ? "Deselect" : "Select") {
+                        model.toggleSelection(suggestion.items)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(allSelected ? Theme.cream.opacity(0.25) : Theme.accent)
+                    .help(allSelected ? "Remove these from the selection" : "Add these to the selection")
                 }
             }
-            action
+            .controlSize(.small)
         }
         .card()
+        .overlay {
+            // The card being shown in the map and list gets an accent outline.
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(Theme.accent, lineWidth: isShown ? 2 : 0)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: show)
     }
 
-    @ViewBuilder
-    private var action: some View {
-        switch suggestion.kind {
-        case .select:
-            let allSelected = model.areAllSelected(suggestion.items)
-            Button(allSelected ? "Deselect" : "Select \(suggestion.items.count == 1 ? "it" : "all")") {
-                model.toggleSelection(suggestion.items)
+    private func show() {
+        model.sidebarSelection = .suggestion(suggestion.id)
+    }
+}
+
+/// How to clean up something Warren leaves to its own tools. A `command` in backticks
+/// is pulled out into a box with a Copy button.
+struct InstructionsView: View {
+    let text: String
+    @State private var copied = false
+
+    var body: some View {
+        let parts = Self.split(text)
+        VStack(alignment: .leading, spacing: 6) {
+            if let command = parts.command {
+                HStack(spacing: 6) {
+                    Text(command)
+                        .font(.system(.callout, design: .monospaced))
+                        .foregroundStyle(Theme.text)
+                        .textSelection(.enabled)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(command, forType: .string)
+                        copied = true
+                        Task {
+                            try? await Task.sleep(for: .seconds(1.5))
+                            copied = false
+                        }
+                    } label: {
+                        Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .help("Copy the command, then paste it into Terminal")
+                }
+                .padding(8)
+                .background(Theme.navy, in: RoundedRectangle(cornerRadius: 6))
             }
-            .buttonStyle(.borderedProminent)
-            .tint(allSelected ? Theme.cream.opacity(0.25) : Theme.accent)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        case .instructions(let text):
-            Text(LocalizedStringKey(text))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            if !parts.rest.isEmpty {
+                Text(parts.rest)
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    /// "Run `cmd`, or do X." → command "cmd", rest "Or do X."
+    static func split(_ text: String) -> (command: String?, rest: String) {
+        let pieces = text.components(separatedBy: "`")
+        guard pieces.count >= 3 else { return (nil, text) }
+        let command = pieces[1]
+        var rest = pieces.dropFirst(2).joined(separator: "`")
+            .trimmingCharacters(in: CharacterSet(charactersIn: " ,"))
+        if rest.hasPrefix("or ") { rest = "Or " + rest.dropFirst(3) }
+        let before = pieces[0].trimmingCharacters(in: .whitespaces)
+        if !before.isEmpty, before != "Run" {
+            rest = rest.isEmpty ? before : before + " " + rest
+        }
+        return (command, rest)
     }
 }

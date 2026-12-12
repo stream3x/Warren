@@ -131,13 +131,13 @@ final class GroupTotalsTests: XCTestCase {
         let model = AppModel()
         model.root = root
         model.sidebarSelection = .group(.appCaches)
-        XCTAssertEqual(model.mappedGroup, .appCaches)
+        XCTAssertEqual(model.mapScope?.title, "App caches")
 
         model.zoom(into: chrome)
-        XCTAssertNil(model.mappedGroup)
+        XCTAssertNil(model.mapScope)
         model.zoomOut()
         XCTAssertTrue(model.focus === root)
-        XCTAssertEqual(model.mappedGroup, .appCaches)
+        XCTAssertEqual(model.mapScope?.title, "App caches")
     }
 
     func testBuildOutputFoldersAreTheItems() {
@@ -221,5 +221,43 @@ final class TreemapPaletteTests: XCTestCase {
         XCTAssertEqual(TreemapPalette.labelColor(on: Theme.navyRGB), Theme.cream)
         // Light purple: cream on it is only about 2:1, navy is about 7:1.
         XCTAssertEqual(TreemapPalette.labelColor(on: Theme.purpleRGB.mixed(with: Theme.creamRGB, 0.3)), Theme.navy)
+    }
+}
+
+final class BlockedFoldersTests: XCTestCase {
+    private let paths = [
+        "/private/var/db/diagnostics",
+        "/Users/alex/Library/Mail",
+        "/Users/sam/Documents",
+        "/.Spotlight-V100",
+        "/Users/Shared/locked",
+    ]
+
+    func testFoldersAreSortedByReasonWithFixableFirst() {
+        let sections = BlockedFolders.sections(for: paths, currentUser: "alex", hasFullDiskAccess: false)
+        XCTAssertEqual(sections.map(\.reason), [.privacy, .otherAccounts, .system])
+        XCTAssertEqual(sections[0].paths, ["/Users/alex/Library/Mail"])
+        XCTAssertEqual(sections[1].paths, ["/Users/sam/Documents"])
+        XCTAssertEqual(sections[2].paths, ["/.Spotlight-V100", "/private/var/db/diagnostics", "/Users/Shared/locked"])
+    }
+
+    func testOwnFoldersStillBlockedWithFullDiskAccessAreMacOSOnly() {
+        let sections = BlockedFolders.sections(for: paths, currentUser: "alex", hasFullDiskAccess: true)
+        XCTAssertEqual(sections.first?.reason, .protectedInHome)
+        XCTAssertFalse(sections.contains { $0.reason == .privacy })
+    }
+}
+
+final class InstructionsTests: XCTestCase {
+    func testCommandIsPulledOutForCopying() {
+        let parts = InstructionsView.split("Run `xcrun simctl delete unavailable`, or delete simulators in Xcode › Devices.")
+        XCTAssertEqual(parts.command, "xcrun simctl delete unavailable")
+        XCTAssertEqual(parts.rest, "Or delete simulators in Xcode › Devices.")
+    }
+
+    func testTextWithoutCommandIsKept() {
+        let parts = InstructionsView.split("In Finder choose Finder › Empty Trash.")
+        XCTAssertNil(parts.command)
+        XCTAssertEqual(parts.rest, "In Finder choose Finder › Empty Trash.")
     }
 }

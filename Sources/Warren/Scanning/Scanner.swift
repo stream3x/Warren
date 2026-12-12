@@ -20,6 +20,8 @@ struct ScanProgress: Sendable {
 final class Scanner: @unchecked Sendable {
     static let keepFileThreshold: Int64 = 1_000_000
     static let maxConcurrentFolders = 4
+    /// How many blocked folders the scan keeps for the "Folders blocked" list.
+    static let maxUnreadableListed = 1_000
     static let resourceKeys: [URLResourceKey] = [
         .isDirectoryKey, .isSymbolicLinkKey, .totalFileAllocatedSizeKey,
         .fileAllocatedSizeKey, .linkCountKey, .contentAccessDateKey,
@@ -147,7 +149,7 @@ final class Scanner: @unchecked Sendable {
         } catch {
             node.isUnreadable = true
             lock.lock()
-            if unreadable.count < 1_000 { unreadable.append(node.path) }
+            if unreadable.count < Self.maxUnreadableListed { unreadable.append(node.path) }
             lock.unlock()
             return nil
         }

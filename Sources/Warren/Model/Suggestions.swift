@@ -7,6 +7,11 @@ struct Suggestion: Identifiable {
         case select
         /// Warren shouldn't remove these itself; the text says how to do it instead.
         case instructions(String)
+
+        var isSelectable: Bool {
+            if case .select = self { return true }
+            return false
+        }
     }
 
     let id: String
@@ -52,25 +57,31 @@ extension Suggestion {
             AppModel.groupRoots(group, in: root).filter(canSelect).sorted { $0.size > $1.size }
         }
 
+        /// What's inside the group, one entry per app cache, tool cache or project folder,
+        /// as the sidebar lists it. Suggestions built from these never overlap.
+        func safeItems(_ group: CleanupGroup) -> [ScanNode] {
+            AppModel.groupItems(group, in: root).filter { canSelect($0) && $0.safety == .safe }
+        }
+
         result.append(Suggestion(
             id: "developerCaches", title: "Clear developer caches",
             detail: "Package manager and tool caches. They are downloaded again when a tool needs them.",
             symbol: CleanupGroup.developerCaches.symbol, safety: .safe, group: .developerCaches,
-            items: roots(.developerCaches).filter { $0.safety == .safe }, kind: .select))
+            items: safeItems(.developerCaches), kind: .select))
 
         result.append(Suggestion(
             id: "buildOutput", title: "Remove project build output",
             detail: "node_modules, build and target folders. Rebuild or reinstall the project to get them back.",
             symbol: CleanupGroup.buildOutput.symbol, safety: .safe, group: .buildOutput,
-            items: roots(.buildOutput).filter { $0.safety == .safe }, kind: .select))
+            items: safeItems(.buildOutput), kind: .select))
 
         result.append(Suggestion(
             id: "appCaches", title: "Clear app caches",
             detail: "Apps rebuild these caches as they run. Quit the apps first for the best result.",
             symbol: CleanupGroup.appCaches.symbol, safety: .safe, group: .appCaches,
-            items: roots(.appCaches).filter { $0.safety == .safe }, kind: .select))
+            items: safeItems(.appCaches), kind: .select))
 
-        let trash = AppModel.groupRoots(.trash, in: root)
+        let trash = AppModel.groupItems(.trash, in: root)
         result.append(Suggestion(
             id: "trash", title: "Empty the Trash",
             detail: "Items already in the Trash still take up space until it is emptied.",
@@ -98,7 +109,7 @@ extension Suggestion {
             items: oldLarge, kind: .select))
 
         for group in [CleanupGroup.xcode, .docker] {
-            let items = AppModel.groupRoots(group, in: root).sorted { $0.size > $1.size }
+            let items = AppModel.groupItems(group, in: root)
             guard let hint = group.managedHint else { continue }
             result.append(Suggestion(
                 id: group.rawValue, title: "Clean up \(group.rawValue)",

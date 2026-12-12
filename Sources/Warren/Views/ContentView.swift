@@ -16,6 +16,8 @@ struct ContentView: View {
                 Divider()
                 if model.root == nil {
                     WelcomeView()
+                } else if model.sidebarSelection == .blocked {
+                    BlockedFoldersView()
                 } else {
                     VSplitView {
                         TreemapView()

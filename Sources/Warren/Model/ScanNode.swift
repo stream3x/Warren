@@ -57,7 +57,7 @@ enum CleanupGroup: String, CaseIterable, Identifiable, Sendable, Hashable {
     /// Shown for Managed items instead of a delete button.
     var managedHint: String? {
         switch self {
-        case .docker: "Run `docker system prune -a` (keeps volumes), or use Docker Desktop's cleanup."
+        case .docker: "Run `docker system prune -a`, or use Docker Desktop's cleanup. Volumes are kept."
         case .xcode: "Run `xcrun simctl delete unavailable`, or delete simulators in Xcode › Devices."
         case .appData: "Uninstall the game or app from its own launcher."
         case .system: "Managed by macOS."
