@@ -46,11 +46,25 @@ extension Suggestion {
     /// Suggestions smaller than this aren't worth a card.
     static let minimumSize: Int64 = 50_000_000
     static let staleDownloadAge: TimeInterval = 90 * 24 * 3600
+    static let installerExtensions: Set<String> = ["dmg", "pkg", "mpkg", "xip"]
+
+    /// The scanned node at an absolute path, or nil if the scan didn't reach it.
+    static func find(_ path: String, in root: ScanNode) -> ScanNode? {
+        let base = root.path == "/" ? "" : root.path
+        guard path.hasPrefix(base + "/") else { return path == root.path ? root : nil }
+        var node = root
+        for name in path.dropFirst(base.count + 1).split(separator: "/") {
+            guard let next = node.children.first(where: { $0.name == name && $0.isDirectory }) else { return nil }
+            node = next
+        }
+        return node
+    }
 
     /// Builds suggestions from a scanned tree, biggest first within each safety level
     /// (Safe, then Review, then Managed).
     @MainActor
-    static func make(from root: ScanNode, canSelect: (ScanNode) -> Bool, now: Date = Date()) -> [Suggestion] {
+    static func make(from root: ScanNode, canSelect: (ScanNode) -> Bool, now: Date = Date(),
+                     home: String = NSHomeDirectory()) -> [Suggestion] {
         var result: [Suggestion] = []
 
         func roots(_ group: CleanupGroup) -> [ScanNode] {
@@ -107,6 +121,38 @@ extension Suggestion {
             detail: "Files over 500 MB you haven't opened in a year. Check each one before removing it.",
             symbol: "clock.arrow.circlepath", safety: .review, group: nil,
             items: oldLarge, kind: .select))
+
+        // Disk images and installer packages in your own folders. Apps they installed stay put.
+        let installers = AppModel.files(in: root) { node in
+            Self.installerExtensions.contains((node.name as NSString).pathExtension.lowercased())
+                && node.group != .trash && !node.path.contains("/Library/")
+        }.filter(canSelect).sorted { $0.size > $1.size }
+        result.append(Suggestion(
+            id: "installers", title: "Old installers",
+            detail: "Disk images and installer packages. Apps you installed from them keep working.",
+            symbol: "shippingbox", safety: .review, group: nil,
+            items: installers, kind: .select))
+
+        // iPhone and iPad backups: deleting the folders by hand can confuse Finder, so say where
+        // to manage them.
+        if let backups = find("\(home)/Library/Application Support/MobileSync/Backup", in: root) {
+            result.append(Suggestion(
+                id: "deviceBackups", title: "iPhone and iPad backups",
+                detail: "Local backups of your devices. Keep the newest backup of each device you still use.",
+                symbol: "iphone", safety: .review, group: nil,
+                items: backups.children.filter { !$0.isAggregate }.sorted { $0.size > $1.size },
+                kind: .instructions("In Finder, select the device in the sidebar, click Manage Backups, and delete the ones you don't need.")))
+        }
+
+        // Android emulators: removing the folders leaves broken entries behind in Android Studio.
+        if let avd = find("\(home)/.android/avd", in: root) {
+            result.append(Suggestion(
+                id: "androidEmulators", title: "Android emulators",
+                detail: "Virtual devices from Android Studio. Each holds a full system image and its data.",
+                symbol: "cpu", safety: .managed, group: nil,
+                items: avd.children.filter { !$0.isAggregate }.sorted { $0.size > $1.size },
+                kind: .instructions("In Android Studio open Device Manager and delete the emulators you don't use, or wipe their data to keep them.")))
+        }
 
         for group in [CleanupGroup.xcode, .docker] {
             let items = AppModel.groupItems(group, in: root)

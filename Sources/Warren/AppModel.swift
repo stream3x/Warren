@@ -56,6 +56,19 @@ final class AppModel {
     private(set) var listItems: [ScanNode] = []
     private(set) var totals: [SidebarItem: Int64] = [:]
     private(set) var suggestions: [Suggestion] = []
+
+    /// Suggestions the person hid, by id. Kept between launches.
+    var hiddenSuggestionIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "hiddenSuggestions") ?? []) {
+        didSet { UserDefaults.standard.set(Array(hiddenSuggestionIDs).sorted(), forKey: "hiddenSuggestions") }
+    }
+
+    var visibleSuggestions: [Suggestion] { suggestions.filter { !hiddenSuggestionIDs.contains($0.id) } }
+    var hiddenSuggestions: [Suggestion] { suggestions.filter { hiddenSuggestionIDs.contains($0.id) } }
+
+    func hideSuggestion(_ id: String) {
+        hiddenSuggestionIDs.insert(id)
+        if sidebarSelection == .suggestion(id) { sidebarSelection = .all }
+    }
     var showsSuggestions = true
 
     var isScanning = false

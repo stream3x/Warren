@@ -241,6 +241,41 @@ final class SuggestionTests: XCTestCase {
                            items: [brew], kind: .select)
         XCTAssertEqual(Suggestion.combinedSize(of: [a, b]), 10)
     }
+
+    func testInstallersBackupsAndEmulatorsGetTheirOwnCards() {
+        let gb: Int64 = 1_000_000_000
+        let dmg = node("/Users/alex/Downloads/Tool.dmg", .downloads, .review, size: gb, isDirectory: false)
+        let appDmg = node("/Users/alex/Library/Application Support/X/disk.dmg", .appData, .review,
+                          size: gb, isDirectory: false)
+        let downloads = node("/Users/alex/Downloads", .downloads, .review, size: gb, children: [dmg])
+        let phone = node("/Users/alex/Library/Application Support/MobileSync/Backup/00008", .appData, .review, size: 3 * gb)
+        let backup = node("/Users/alex/Library/Application Support/MobileSync/Backup", .appData, .review,
+                          size: 3 * gb, children: [phone])
+        let sync = node("/Users/alex/Library/Application Support/MobileSync", .appData, .review,
+                        size: 3 * gb, children: [backup])
+        let x = node("/Users/alex/Library/Application Support/X", .appData, .review, size: gb, children: [appDmg])
+        let support = node("/Users/alex/Library/Application Support", .appData, .review,
+                           size: 4 * gb, children: [sync, x])
+        let library = node("/Users/alex/Library", .other, .review, size: 4 * gb, children: [support])
+        let pixel = node("/Users/alex/.android/avd/Pixel.avd", .other, .review, size: 8 * gb)
+        let avd = node("/Users/alex/.android/avd", .other, .review, size: 8 * gb, children: [pixel])
+        let android = node("/Users/alex/.android", .other, .review, size: 8 * gb, children: [avd])
+        let home = node("/Users/alex", .other, .review, size: 13 * gb, children: [downloads, library, android])
+        let users = node("/Users", .other, .review, size: home.size, children: [home])
+        let root = node("/", .other, .review, size: home.size, children: [users])
+
+        XCTAssertTrue(Suggestion.find("/Users/alex/.android/avd", in: root) === avd)
+        XCTAssertNil(Suggestion.find("/Users/alex/missing", in: root))
+
+        let model = AppModel()
+        let byID = Dictionary(uniqueKeysWithValues: Suggestion.make(from: root, canSelect: model.canSelect,
+                                                                    home: "/Users/alex").map { ($0.id, $0) })
+        // Installers in your own folders only, not ones apps keep in Library.
+        XCTAssertEqual(byID["installers"]?.items.map(\.name), ["Tool.dmg"])
+        XCTAssertEqual(byID["deviceBackups"]?.items.map(\.name), ["00008"])
+        XCTAssertEqual(byID["androidEmulators"]?.items.map(\.name), ["Pixel.avd"])
+        XCTAssertFalse(byID["androidEmulators"]?.kind.isSelectable ?? true)
+    }
 }
 
 final class TreemapPaletteTests: XCTestCase {

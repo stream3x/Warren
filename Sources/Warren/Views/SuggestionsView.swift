@@ -1,9 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// The right-side panel: cleanup ideas built from the last scan.
+/// The right-side panel: cleanup ideas built from the last scan, grouped by how safe they are.
 struct SuggestionsView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("showsManagedSuggestions") private var showsManaged = true
+    @State private var showsHidden = false
 
     var body: some View {
         Group {
@@ -20,7 +22,10 @@ struct SuggestionsView: View {
                                 .font(.headline)
                                 .foregroundStyle(Theme.secondaryText)
                             summary
-                            ForEach(model.suggestions) { SuggestionCard(suggestion: $0) }
+                            ForEach(Safety.allCases, id: \.self) { safety in
+                                section(safety)
+                            }
+                            hiddenFooter
                         }
                         .padding(.horizontal)
                         .padding(.vertical, 12)
@@ -35,15 +40,74 @@ struct SuggestionsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Everything the Safe suggestions would remove.
+    // MARK: - Sections
+
+    @ViewBuilder
+    private func section(_ safety: Safety) -> some View {
+        let cards = model.visibleSuggestions.filter { $0.safety == safety }
+        if !cards.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(safety: safety, total: Suggestion.combinedSize(of: cards),
+                              isFolded: safety == .managed && !showsManaged) {
+                    if safety == .managed { withAnimation(.snappy) { showsManaged.toggle() } }
+                }
+                if safety != .managed || showsManaged {
+                    ForEach(cards) { SuggestionCard(suggestion: $0) }
+                }
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    @ViewBuilder
+    private var hiddenFooter: some View {
+        let hidden = model.hiddenSuggestions
+        if !hidden.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Button {
+                    withAnimation(.snappy) { showsHidden.toggle() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .rotationEffect(.degrees(showsHidden ? 90 : 0))
+                        Text("Hidden suggestions (\(hidden.count))")
+                    }
+                }
+                .help(showsHidden ? "Fold the hidden suggestions away" : "See the suggestions you hid")
+                .buttonStyle(.borderless)
+                .foregroundStyle(Theme.secondaryText)
+                if showsHidden {
+                    ForEach(hidden) { suggestion in
+                        HStack {
+                            Text(suggestion.title).foregroundStyle(Theme.secondaryText)
+                            Spacer()
+                            Text(suggestion.size.formattedBytes)
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.secondaryText)
+                            Button("Restore") { model.hiddenSuggestionIDs.remove(suggestion.id) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                        }
+                        .font(.callout)
+                    }
+                }
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    // MARK: - Summary
+
+    /// Everything the Safe suggestions shown would remove.
     private var safeItems: [ScanNode] {
-        model.suggestions
+        model.visibleSuggestions
             .filter { $0.safety == .safe && $0.kind.isSelectable }
             .flatMap(\.items)
     }
 
     private var summary: some View {
-        let safe = Suggestion.combinedSize(of: model.suggestions.filter { $0.safety == .safe })
+        let safe = Suggestion.combinedSize(of: model.visibleSuggestions.filter { $0.safety == .safe })
         let items = safeItems
         let allSelected = model.areAllSelected(items)
         return VStack(alignment: .leading, spacing: 10) {
@@ -88,9 +152,70 @@ struct SuggestionsView: View {
     }
 }
 
+/// "Safe to remove  12 GB" with a line on what that means.
+private struct SectionHeader: View {
+    let safety: Safety
+    let total: Int64
+    let isFolded: Bool
+    let toggle: () -> Void
+
+    private var title: String {
+        switch safety {
+        case .safe: "Safe to remove"
+        case .review: "Check first"
+        case .managed: "Handled by other tools"
+        }
+    }
+
+    private var meaning: String {
+        switch safety {
+        case .safe: "Apps and tools recreate these when needed."
+        case .review: "Your own files and app data. Look before removing."
+        case .managed: "Warren shows how to clean these up instead of removing them."
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Circle().fill(safety.color).frame(width: 7, height: 7)
+                Text(title.uppercased())
+                    .font(.caption.weight(.semibold))
+                    .tracking(0.6)
+                    .foregroundStyle(Theme.text)
+                Text(total.formattedBytes)
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.secondaryText)
+                Spacer()
+                if safety == .managed {
+                    Button(action: toggle) {
+                        Image(systemName: "chevron.right")
+                            .rotationEffect(.degrees(isFolded ? 0 : 90))
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(Theme.secondaryText)
+                    .help(isFolded ? "Show these suggestions" : "Fold these suggestions away")
+                }
+            }
+            if !isFolded {
+                Text(meaning)
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { if safety == .managed { toggle() } }
+    }
+}
+
 private struct SuggestionCard: View {
     @Environment(AppModel.self) private var model
+    @State private var showsContents = false
     let suggestion: Suggestion
+
+    /// How many of the biggest items "What's inside" lists.
+    static let peekCount = 5
 
     private var isShown: Bool { model.sidebarSelection == .suggestion(suggestion.id) }
 
@@ -101,7 +226,7 @@ private struct SuggestionCard: View {
                     Text(suggestion.title).foregroundStyle(Theme.text)
                 } icon: {
                     Image(systemName: suggestion.symbol)
-                        .foregroundStyle(suggestion.group?.color ?? Theme.orange)
+                        .foregroundStyle(suggestion.group?.color ?? suggestion.safety.color)
                 }
                 .font(.headline)
                 Spacer(minLength: 8)
@@ -117,12 +242,24 @@ private struct SuggestionCard: View {
             if case .instructions(let text) = suggestion.kind {
                 InstructionsView(text: text)
             }
+            contents
             HStack(spacing: 8) {
-                SafetyBadge(safety: suggestion.safety)
                 Text("\(suggestion.items.count.formatted()) item\(suggestion.items.count == 1 ? "" : "s")")
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
                 Spacer(minLength: 4)
+                Menu {
+                    Button("Hide This Suggestion") {
+                        withAnimation(.snappy) { model.hideSuggestion(suggestion.id) }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .foregroundStyle(Theme.secondaryText)
+                .help("More options")
                 Button("Show", action: show)
                     .buttonStyle(.bordered)
                     .help("Show these items in the map and list")
@@ -146,10 +283,78 @@ private struct SuggestionCard: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: show)
+        .contextMenu {
+            Button("Show in Map and List", action: show)
+            Button("Hide This Suggestion") { withAnimation(.snappy) { model.hideSuggestion(suggestion.id) } }
+        }
+    }
+
+    /// The biggest items, one line each, behind a "What's inside" disclosure.
+    @ViewBuilder
+    private var contents: some View {
+        let items = suggestion.items.sorted { $0.size > $1.size }
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Button {
+                    withAnimation(.snappy) { showsContents.toggle() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .rotationEffect(.degrees(showsContents ? 90 : 0))
+                        Text("What's inside")
+                    }
+                }
+                .buttonStyle(.borderless)
+                .font(.caption)
+                .foregroundStyle(Theme.accent)
+                if showsContents {
+                    ForEach(items.prefix(Self.peekCount)) { node in
+                        ItemPeekRow(node: node)
+                    }
+                    if items.count > Self.peekCount {
+                        Button("and \((items.count - Self.peekCount).formatted()) more…", action: show)
+                            .buttonStyle(.borderless)
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondaryText)
+                            .help("Show them all in the list")
+                    }
+                }
+            }
+        }
     }
 
     private func show() {
         model.sidebarSelection = .suggestion(suggestion.id)
+    }
+}
+
+/// One item inside a suggestion: its name and size, with where it is on hover.
+private struct ItemPeekRow: View {
+    @Environment(AppModel.self) private var model
+    let node: ScanNode
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: node.isDirectory ? "folder" : "doc")
+                .foregroundStyle(Theme.secondaryText)
+                .frame(width: 14)
+            Text(node.name)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .foregroundStyle(Theme.text)
+            Spacer(minLength: 6)
+            Text(node.size.formattedBytes)
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .font(.caption)
+        .help(node.path)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button("Reveal in Finder") { model.revealInFinder(node) }
+            Button("Show in List") { model.showInList(node) }
+        }
     }
 }
 
