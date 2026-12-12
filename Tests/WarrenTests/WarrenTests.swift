@@ -92,6 +92,62 @@ final class GroupTotalsTests: XCTestCase {
         XCTAssertEqual(totals[.other], 30)
         XCTAssertEqual(totals.values.reduce(0, +), root.size)
     }
+
+    func testGroupListsWhatIsInsideItsFolders() {
+        // ~/Library/Caches (appCaches) holds one folder per app.
+        let chrome = node("/Users/alex/Library/Caches/Chrome", .appCaches, size: 30)
+        let slack = node("/Users/alex/Library/Caches/Slack", .appCaches, size: 50)
+        let caches = node("/Users/alex/Library/Caches", .appCaches, size: 80, children: [chrome, slack])
+        let library = node("/Users/alex/Library", .other, size: 80, children: [caches])
+        let home = node("/Users/alex", .other, size: 80, children: [library])
+        let root = node("/", .other, size: 80, children: [home])
+
+        XCTAssertEqual(AppModel.groupItems(.appCaches, in: root).map(\.name), ["Slack", "Chrome"])
+    }
+
+    func testGroupItemsLeaveOutOtherGroups() {
+        // Other files: /Users/alex holds Documents (other, 40) and Library/Caches (appCaches, 60).
+        let docs = node("/Users/alex/Documents", .other, size: 40)
+        let caches = node("/Users/alex/Library/Caches", .appCaches, size: 60)
+        let library = node("/Users/alex/Library", .other, size: 60, children: [caches])
+        let home = node("/Users/alex", .other, size: 100, children: [docs, library])
+        let users = node("/Users", .other, size: 100, children: [home])
+        let root = node("/", .other, size: 100, children: [users])
+
+        let items = AppModel.groupItems(.other, in: root)
+        XCTAssertEqual(items.map(\.name), ["Documents"])
+        XCTAssertEqual(items.reduce(0) { $0 + $1.size }, 40)
+    }
+
+    @MainActor
+    func testBackFromAGroupItemReturnsToTheGroupMap() {
+        let chrome = node("/Users/alex/Library/Caches/Chrome", .appCaches, size: 30,
+                          children: [node("/Users/alex/Library/Caches/Chrome/Default", .appCaches, size: 30)])
+        let caches = node("/Users/alex/Library/Caches", .appCaches, size: 30, children: [chrome])
+        let library = node("/Users/alex/Library", .other, size: 30, children: [caches])
+        let home = node("/Users/alex", .other, size: 30, children: [library])
+        let root = node("/", .other, size: 30, children: [home])
+
+        let model = AppModel()
+        model.root = root
+        model.sidebarSelection = .group(.appCaches)
+        XCTAssertEqual(model.mappedGroup, .appCaches)
+
+        model.zoom(into: chrome)
+        XCTAssertNil(model.mappedGroup)
+        model.zoomOut()
+        XCTAssertTrue(model.focus === root)
+        XCTAssertEqual(model.mappedGroup, .appCaches)
+    }
+
+    func testBuildOutputFoldersAreTheItems() {
+        let modules = node("/Users/alex/app/node_modules", .buildOutput, size: 70,
+                           children: [node("/Users/alex/app/node_modules/react", .buildOutput, size: 70)])
+        let app = node("/Users/alex/app", .other, size: 70, children: [modules])
+        let root = node("/", .other, size: 70, children: [app])
+
+        XCTAssertEqual(AppModel.groupItems(.buildOutput, in: root).map(\.name), ["node_modules"])
+    }
 }
 
 @MainActor

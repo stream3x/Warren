@@ -89,8 +89,13 @@ extension TreemapLayout {
     /// Two levels: the focused folder's children, and inside large ones, their children.
     static func tiles(for focus: ScanNode?, in rect: CGRect) -> [TreemapTile] {
         guard let focus else { return [] }
+        return tiles(for: focus.children, in: rect)
+    }
+
+    /// Two levels for any list of nodes sorted largest first, such as a group's items.
+    static func tiles(for nodes: [ScanNode], in rect: CGRect) -> [TreemapTile] {
         var tiles: [TreemapTile] = []
-        let children = Array(focus.children.prefix(maxTilesPerLevel))
+        let children = Array(nodes.prefix(maxTilesPerLevel))
         let rects = squarify(children.map { Double($0.size) }, in: rect)
 
         for (child, childRect) in zip(children, rects) where childRect.width >= 1 && childRect.height >= 1 {

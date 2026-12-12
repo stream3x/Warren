@@ -51,7 +51,9 @@ struct SidebarView: View {
                     .font(.callout)
             }
         }
-        .tag(Optional(item))
+        // The list's selection value is SidebarItem, so the tag must be one too:
+        // an Optional tag never matches and the row can't be selected.
+        .tag(item)
     }
 
     private func iconColor(_ item: SidebarItem) -> Color {

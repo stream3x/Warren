@@ -35,7 +35,13 @@ final class AppModel {
 
     var root: ScanNode?
     var focus: ScanNode? { didSet { refreshList() } }
-    var sidebarSelection: SidebarItem? = .all { didSet { refreshList() } }
+    var sidebarSelection: SidebarItem? = .all {
+        didSet {
+            // Picking a group starts its map from the top, showing that group's items.
+            if case .group = sidebarSelection, focus !== root { focus = root }
+            refreshList()
+        }
+    }
     private(set) var listItems: [ScanNode] = []
     private(set) var totals: [SidebarItem: Int64] = [:]
     private(set) var suggestions: [Suggestion] = []
@@ -103,7 +109,14 @@ final class AppModel {
     }
 
     func zoomOut() {
-        if let parent = focus?.parent { focus = parent }
+        guard let parent = focus?.parent else { return }
+        // While a group is picked, stepping out of one of its items goes back to the group's map.
+        if let group = highlightedGroup,
+           parent.group != group || listItems.contains(where: { $0 === focus }) {
+            focus = root
+        } else {
+            focus = parent
+        }
     }
 
     var breadcrumb: [ScanNode] {
@@ -116,6 +129,13 @@ final class AppModel {
         return nil
     }
 
+    /// The group whose items the map shows instead of the disk's top level:
+    /// set while a group is picked and the map isn't zoomed into a folder.
+    var mappedGroup: CleanupGroup? {
+        guard let group = highlightedGroup, focus == nil || focus === root else { return nil }
+        return group
+    }
+
     // MARK: - Lists
 
     func refreshList() {
@@ -124,7 +144,7 @@ final class AppModel {
         case .all:
             listItems = (focus ?? root).children
         case .group(let group):
-            listItems = Self.groupRoots(group, in: root).sorted { $0.size > $1.size }
+            listItems = Self.groupItems(group, in: root)
         case .largeFiles:
             listItems = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
         case .oldFiles:
@@ -174,6 +194,43 @@ final class AppModel {
             }
         }
         return result
+    }
+
+    /// What a group holds, for its list: the things inside the folders where the group starts
+    /// (each app, each app's cache folder, each download), largest first.
+    /// A folder that also holds other groups is opened up and only this group's part is kept,
+    /// so every item's size belongs to this group and nothing is counted twice.
+    static func groupItems(_ group: CleanupGroup, in root: ScanNode) -> [ScanNode] {
+        var result: [ScanNode] = []
+
+        func isPure(_ node: ScanNode) -> Bool {
+            var pure = true
+            node.walk { n in
+                if n.group != group { pure = false }
+                return pure
+            }
+            return pure
+        }
+
+        func add(_ node: ScanNode) {
+            guard node.group == group, node.size > 0 else { return }
+            if node.isDirectory, !node.children.isEmpty, !isPure(node) {
+                // Holds other groups too: list its own parts instead.
+                node.children.forEach(add)
+            } else {
+                result.append(node)
+            }
+        }
+
+        for start in groupRoots(group, in: root) {
+            // Build output folders are the items themselves; elsewhere list what's inside.
+            if group != .buildOutput, start.isDirectory, !start.children.isEmpty {
+                start.children.forEach(add)
+            } else {
+                add(start)
+            }
+        }
+        return result.sorted { $0.size > $1.size }
     }
 
     static func files(in root: ScanNode, where match: (ScanNode) -> Bool) -> [ScanNode] {

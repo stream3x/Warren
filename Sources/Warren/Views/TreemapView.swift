@@ -10,7 +10,9 @@ struct TreemapView: View {
             BreadcrumbView()
             GeometryReader { geo in
                 let bounds = CGRect(origin: .zero, size: geo.size)
-                let tiles = TreemapLayout.tiles(for: model.focus, in: bounds)
+                let tiles = model.mappedGroup != nil
+                    ? TreemapLayout.tiles(for: model.listItems, in: bounds)
+                    : TreemapLayout.tiles(for: model.focus, in: bounds)
                 let highlight = model.highlightedGroup
 
                 Canvas { context, _ in
@@ -117,12 +119,19 @@ struct BreadcrumbView: View {
             .buttonStyle(.borderless)
             .disabled(model.focus?.parent == nil)
 
-            ForEach(Array(model.breadcrumb.enumerated()), id: \.offset) { index, node in
-                if index > 0 {
-                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+            if let group = model.mappedGroup {
+                Text(group.rawValue).foregroundStyle(Theme.text)
+                Text(model.totals[.group(group)]?.formattedBytes ?? "")
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.secondaryText)
+            } else {
+                ForEach(Array(model.breadcrumb.enumerated()), id: \.offset) { index, node in
+                    if index > 0 {
+                        Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                    }
+                    Button(node.name) { model.focus = node }
+                        .buttonStyle(.borderless)
                 }
-                Button(node.name) { model.focus = node }
-                    .buttonStyle(.borderless)
             }
             Spacer()
         }

@@ -6,7 +6,10 @@ struct ItemListView: View {
 
     var body: some View {
         GeometryReader { geo in
-            table(compact: geo.size.width < Self.compactWidth)
+            let compact = geo.size.width < Self.compactWidth
+            table(compact: compact)
+                // A fresh table per layout, so column widths from one don't carry into the other.
+                .id(compact)
         }
     }
 
