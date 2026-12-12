@@ -189,7 +189,7 @@ final class Scanner: @unchecked Sendable {
 
     private func addAggregate(to node: ScanNode, bytes: Int64, count: Int) {
         guard bytes > 0 else { return }
-        let aggregate = ScanNode(name: "Smaller files (\(count))", path: node.path, url: node.url,
+        let aggregate = ScanNode(name: String(localized: "Smaller files (\(count))"), path: node.path, url: node.url,
                                  isDirectory: false, classification: node.classification)
         aggregate.size = bytes
         aggregate.fileCount = count

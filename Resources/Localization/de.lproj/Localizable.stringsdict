@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld empty or tiny items hidden</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld leeres oder winziges Objekt ausgeblendet</string>
+			<key>other</key>
+			<string>%1$lld leere oder winzige Objekte ausgeblendet</string>
+		</dict>
+	</dict>
+	<key>%lld files · %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Datei · %2$@</string>
+			<key>other</key>
+			<string>%1$lld Dateien · %2$@</string>
+		</dict>
+	</dict>
+	<key>%lld folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Ordner</string>
+			<key>other</key>
+			<string>%1$lld Ordner</string>
+		</dict>
+	</dict>
+	<key>%lld folders blocked</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Ordner blockiert</string>
+			<key>other</key>
+			<string>%1$lld Ordner blockiert</string>
+		</dict>
+	</dict>
+	<key>%lld folders couldn't be read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Ordner konnte nicht gelesen werden</string>
+			<key>other</key>
+			<string>%1$lld Ordner konnten nicht gelesen werden</string>
+		</dict>
+	</dict>
+	<key>%lld items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Objekt</string>
+			<key>other</key>
+			<string>%1$lld Objekte</string>
+		</dict>
+	</dict>
+	<key>%lld items are marked Review and may be your own data.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Objekt ist mit „Prüfen“ markiert und könnte deine eigenen Daten enthalten.</string>
+			<key>other</key>
+			<string>%1$lld Objekte sind mit „Prüfen“ markiert und könnten deine eigenen Daten enthalten.</string>
+		</dict>
+	</dict>
+	<key>%lld items under 1 MB hidden (%@ in all)</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Objekt unter 1 MB ausgeblendet (%2$@ insgesamt)</string>
+			<key>other</key>
+			<string>%1$lld Objekte unter 1 MB ausgeblendet (%2$@ insgesamt)</string>
+		</dict>
+	</dict>
+	<key>%lld results for “%@” across the whole scan</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Ergebnis für „%2$@“ im gesamten Scan</string>
+			<key>other</key>
+			<string>%1$lld Ergebnisse für „%2$@“ im gesamten Scan</string>
+		</dict>
+	</dict>
+	<key>%lld suggestions hidden.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Vorschlag ausgeblendet.</string>
+			<key>other</key>
+			<string>%1$lld Vorschläge ausgeblendet.</string>
+		</dict>
+	</dict>
+	<key>Largest %lld results for “%@” across the whole scan</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Größtes Ergebnis (%1$lld) für „%2$@“ im gesamten Scan</string>
+			<key>other</key>
+			<string>Die größten %1$lld Ergebnisse für „%2$@“ im gesamten Scan</string>
+		</dict>
+	</dict>
+	<key>Move %lld items (%@) to the Trash?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Objekt (%2$@) in den Papierkorb legen?</string>
+			<key>other</key>
+			<string>%1$lld Objekte (%2$@) in den Papierkorb legen?</string>
+		</dict>
+	</dict>
+	<key>Moved %lld items to the Trash.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Objekt in den Papierkorb gelegt.</string>
+			<key>other</key>
+			<string>%1$lld Objekte in den Papierkorb gelegt.</string>
+		</dict>
+	</dict>
+	<key>Only the first %lld are listed.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Nur die ersten %1$lld sind aufgeführt.</string>
+			<key>other</key>
+			<string>Nur die ersten %1$lld sind aufgeführt.</string>
+		</dict>
+	</dict>
+	<key>Scanned %@ · %@ in %lld files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%3$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@ gescannt · %2$@ in %3$lld Datei</string>
+			<key>other</key>
+			<string>%1$@ gescannt · %2$@ in %3$lld Dateien</string>
+		</dict>
+	</dict>
+	<key>Scanning… %lld files · %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Scan läuft … %1$lld Datei · %2$@</string>
+			<key>other</key>
+			<string>Scan läuft … %1$lld Dateien · %2$@</string>
+		</dict>
+	</dict>
+	<key>Showing %lld items under 1 MB</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Objekt unter 1 MB wird angezeigt</string>
+			<key>other</key>
+			<string>%1$lld Objekte unter 1 MB werden angezeigt</string>
+		</dict>
+	</dict>
+	<key>Smaller files (%lld)</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Kleinere Datei (%1$lld)</string>
+			<key>other</key>
+			<string>Kleinere Dateien (%1$lld)</string>
+		</dict>
+	</dict>
+	<key>and %lld more…</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>und %1$lld weiteres …</string>
+			<key>other</key>
+			<string>und %1$lld weitere …</string>
+		</dict>
+	</dict>
+	<key>…and %lld more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>… und %1$lld weiteres</string>
+			<key>other</key>
+			<string>… und %1$lld weitere</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

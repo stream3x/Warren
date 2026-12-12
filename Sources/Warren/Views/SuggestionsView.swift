@@ -128,7 +128,7 @@ struct SuggestionsView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .tint(allSelected ? Theme.cream.opacity(0.25) : Theme.accent)
+                .tint(allSelected ? Theme.text.opacity(0.25) : Theme.accent)
             }
             if model.selectionSize > 0 {
                 Label("\(model.selectionSize.formattedBytes) selected", systemImage: "checkmark.circle.fill")
@@ -139,7 +139,7 @@ struct SuggestionsView: View {
         .padding(.bottom, 4)
     }
 
-    private func placeholder(_ text: String) -> some View {
+    private func placeholder(_ text: LocalizedStringKey) -> some View {
         VStack(spacing: 10) {
             Image(systemName: "lightbulb")
                 .font(.system(size: 28))
@@ -161,17 +161,17 @@ private struct SectionHeader: View {
 
     private var title: String {
         switch safety {
-        case .safe: "Safe to remove"
-        case .review: "Check first"
-        case .managed: "Handled by other tools"
+        case .safe: String(localized: "Safe to remove")
+        case .review: String(localized: "Check first")
+        case .managed: String(localized: "Handled by other tools")
         }
     }
 
     private var meaning: String {
         switch safety {
-        case .safe: "Apps and tools recreate these when needed."
-        case .review: "Your own files and app data. Look before removing."
-        case .managed: "Warren shows how to clean these up instead of removing them."
+        case .safe: String(localized: "Apps and tools recreate these when needed.")
+        case .review: String(localized: "Your own files and app data. Look before removing.")
+        case .managed: String(localized: "Warren shows how to clean these up instead of removing them.")
         }
     }
 
@@ -179,7 +179,7 @@ private struct SectionHeader: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Circle().fill(safety.color).frame(width: 7, height: 7)
-                Text(title.uppercased())
+                Text(title.localizedUppercase)
                     .font(.caption.weight(.semibold))
                     .tracking(0.6)
                     .foregroundStyle(Theme.text)
@@ -239,12 +239,12 @@ private struct SuggestionCard: View {
                 .font(.callout)
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-            if case .instructions(let text) = suggestion.kind {
-                InstructionsView(text: text)
+            if case .instructions(let text, let command) = suggestion.kind {
+                InstructionsView(text: text, command: command)
             }
             contents
             HStack(spacing: 8) {
-                Text("\(suggestion.items.count.formatted()) item\(suggestion.items.count == 1 ? "" : "s")")
+                Text("\(suggestion.items.count) items")
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
                 Spacer(minLength: 4)
@@ -269,7 +269,7 @@ private struct SuggestionCard: View {
                         model.toggleSelection(suggestion.items)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(allSelected ? Theme.cream.opacity(0.25) : Theme.accent)
+                    .tint(allSelected ? Theme.text.opacity(0.25) : Theme.accent)
                     .help(allSelected ? "Remove these from the selection" : "Add these to the selection")
                 }
             }
@@ -313,7 +313,7 @@ private struct SuggestionCard: View {
                         ItemPeekRow(node: node)
                     }
                     if items.count > Self.peekCount {
-                        Button("and \((items.count - Self.peekCount).formatted()) more…", action: show)
+                        Button("and \((items.count - Self.peekCount)) more…", action: show)
                             .buttonStyle(.borderless)
                             .font(.caption)
                             .foregroundStyle(Theme.secondaryText)
@@ -362,12 +362,13 @@ private struct ItemPeekRow: View {
 /// is pulled out into a box with a Copy button.
 struct InstructionsView: View {
     let text: String
+    var command: String?
     @State private var copied = false
     @State private var confirmingRun = false
     @State private var runError: String?
 
     var body: some View {
-        let parts = Self.split(text)
+        let parts = (command: command, rest: text)
         VStack(alignment: .leading, spacing: 6) {
             if let command = parts.command {
                 VStack(alignment: .leading, spacing: 8) {
@@ -403,7 +404,7 @@ struct InstructionsView: View {
                     .controlSize(.small)
                 }
                 .padding(8)
-                .background(Theme.navy, in: RoundedRectangle(cornerRadius: 6))
+                .background(Theme.codeBackground, in: RoundedRectangle(cornerRadius: 6))
                 .confirmationDialog("Run this command in Terminal?", isPresented: $confirmingRun) {
                     Button("Run in Terminal") {
                         do {
@@ -431,20 +432,5 @@ struct InstructionsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    /// "Run `cmd`, or do X." → command "cmd", rest "Or do X."
-    static func split(_ text: String) -> (command: String?, rest: String) {
-        let pieces = text.components(separatedBy: "`")
-        guard pieces.count >= 3 else { return (nil, text) }
-        let command = pieces[1]
-        var rest = pieces.dropFirst(2).joined(separator: "`")
-            .trimmingCharacters(in: CharacterSet(charactersIn: " ,"))
-        if rest.hasPrefix("or ") { rest = "Or " + rest.dropFirst(3) }
-        let before = pieces[0].trimmingCharacters(in: .whitespaces)
-        if !before.isEmpty, before != "Run" {
-            rest = rest.isEmpty ? before : before + " " + rest
-        }
-        return (command, rest)
     }
 }

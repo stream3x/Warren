@@ -5,8 +5,9 @@ struct Suggestion: Identifiable {
     enum Kind {
         /// The items can be selected and moved to the Trash from Warren.
         case select
-        /// Warren shouldn't remove these itself; the text says how to do it instead.
-        case instructions(String)
+        /// Warren shouldn't remove these itself; the text says how to do it instead, with a
+        /// shell command to copy or run when there is one.
+        case instructions(String, command: String? = nil)
 
         var isSelectable: Bool {
             if case .select = self { return true }
@@ -46,6 +47,22 @@ extension Suggestion {
     /// Suggestions smaller than this aren't worth a card.
     static let minimumSize: Int64 = 50_000_000
     static let staleDownloadAge: TimeInterval = 90 * 24 * 3600
+    static func oldLargeTitle(months: Int) -> String {
+        switch months {
+        case ..<12: String(localized: "Large files not opened in 6 months")
+        case 12: String(localized: "Large files not opened in a year")
+        default: String(localized: "Large files not opened in 2 years")
+        }
+    }
+
+    static func oldLargeDetail(months: Int, size: String) -> String {
+        switch months {
+        case ..<12: String(localized: "Files over \(size) you haven't opened in 6 months. Check each one before removing it.")
+        case 12: String(localized: "Files over \(size) you haven't opened in a year. Check each one before removing it.")
+        default: String(localized: "Files over \(size) you haven't opened in 2 years. Check each one before removing it.")
+        }
+    }
+
     static let installerExtensions: Set<String> = ["dmg", "pkg", "mpkg", "xip"]
 
     /// The scanned node at an absolute path, or nil if the scan didn't reach it.
@@ -78,47 +95,49 @@ extension Suggestion {
         }
 
         result.append(Suggestion(
-            id: "developerCaches", title: "Clear developer caches",
-            detail: "Package manager and tool caches. They are downloaded again when a tool needs them.",
+            id: "developerCaches", title: String(localized: "Clear developer caches"),
+            detail: String(localized: "Package manager and tool caches. They are downloaded again when a tool needs them."),
             symbol: CleanupGroup.developerCaches.symbol, safety: .safe, group: .developerCaches,
             items: safeItems(.developerCaches), kind: .select))
 
         result.append(Suggestion(
-            id: "buildOutput", title: "Remove project build output",
-            detail: "node_modules, build and target folders. Rebuild or reinstall the project to get them back.",
+            id: "buildOutput", title: String(localized: "Remove project build output"),
+            detail: String(localized: "node_modules, build and target folders. Rebuild or reinstall the project to get them back."),
             symbol: CleanupGroup.buildOutput.symbol, safety: .safe, group: .buildOutput,
             items: safeItems(.buildOutput), kind: .select))
 
         result.append(Suggestion(
-            id: "appCaches", title: "Clear app caches",
-            detail: "Apps rebuild these caches as they run. Quit the apps first for the best result.",
+            id: "appCaches", title: String(localized: "Clear app caches"),
+            detail: String(localized: "Apps rebuild these caches as they run. Quit the apps first for the best result."),
             symbol: CleanupGroup.appCaches.symbol, safety: .safe, group: .appCaches,
             items: safeItems(.appCaches), kind: .select))
 
         let trash = AppModel.groupItems(.trash, in: root)
         result.append(Suggestion(
-            id: "trash", title: "Empty the Trash",
-            detail: "Items already in the Trash still take up space until it is emptied.",
+            id: "trash", title: String(localized: "Empty the Trash"),
+            detail: String(localized: "Items already in the Trash still take up space until it is emptied."),
             symbol: CleanupGroup.trash.symbol, safety: .safe, group: .trash,
-            items: trash, kind: .instructions("In Finder choose Finder › Empty Trash.")))
+            items: trash, kind: .instructions(String(localized: "In Finder choose Finder › Empty Trash."))))
 
         let staleDownloads = roots(.downloads).flatMap { $0.children }.filter { node in
             !node.isAggregate && canSelect(node)
                 && (node.lastAccess.map { now.timeIntervalSince($0) > staleDownloadAge } ?? false)
         }
         result.append(Suggestion(
-            id: "downloads", title: "Old downloads",
-            detail: "Files in Downloads you haven't opened in 90 days.",
+            id: "downloads", title: String(localized: "Old downloads"),
+            detail: String(localized: "Files in Downloads you haven't opened in 90 days."),
             symbol: CleanupGroup.downloads.symbol, safety: .review, group: .downloads,
             items: staleDownloads.sorted { $0.size > $1.size }, kind: .select))
 
-        let cutoff = now.addingTimeInterval(-365 * 24 * 3600)
+        let months = AppModel.unusedMonths
+        let cutoff = Calendar.current.date(byAdding: .month, value: -months, to: now) ?? now
+        let largeSize = AppModel.largeFileThreshold.formattedBytes
         let oldLarge = AppModel.files(in: root) {
             $0.size >= AppModel.largeFileThreshold && ($0.lastAccess ?? now) < cutoff
         }.filter(canSelect)
         result.append(Suggestion(
-            id: "oldLargeFiles", title: "Large files not opened in a year",
-            detail: "Files over 500 MB you haven't opened in a year. Check each one before removing it.",
+            id: "oldLargeFiles", title: Self.oldLargeTitle(months: months),
+            detail: Self.oldLargeDetail(months: months, size: largeSize),
             symbol: "clock.arrow.circlepath", safety: .review, group: nil,
             items: oldLarge, kind: .select))
 
@@ -128,8 +147,8 @@ extension Suggestion {
                 && node.group != .trash && !node.path.contains("/Library/")
         }.filter(canSelect).sorted { $0.size > $1.size }
         result.append(Suggestion(
-            id: "installers", title: "Old installers",
-            detail: "Disk images and installer packages. Apps you installed from them keep working.",
+            id: "installers", title: String(localized: "Old installers"),
+            detail: String(localized: "Disk images and installer packages. Apps you installed from them keep working."),
             symbol: "shippingbox", safety: .review, group: nil,
             items: installers, kind: .select))
 
@@ -137,31 +156,31 @@ extension Suggestion {
         // to manage them.
         if let backups = find("\(home)/Library/Application Support/MobileSync/Backup", in: root) {
             result.append(Suggestion(
-                id: "deviceBackups", title: "iPhone and iPad backups",
-                detail: "Local backups of your devices. Keep the newest backup of each device you still use.",
+                id: "deviceBackups", title: String(localized: "iPhone and iPad backups"),
+                detail: String(localized: "Local backups of your devices. Keep the newest backup of each device you still use."),
                 symbol: "iphone", safety: .review, group: nil,
                 items: backups.children.filter { !$0.isAggregate }.sorted { $0.size > $1.size },
-                kind: .instructions("In Finder, select the device in the sidebar, click Manage Backups, and delete the ones you don't need.")))
+                kind: .instructions(String(localized: "In Finder, select the device in the sidebar, click Manage Backups, and delete the ones you don't need."))))
         }
 
         // Android emulators: removing the folders leaves broken entries behind in Android Studio.
         if let avd = find("\(home)/.android/avd", in: root) {
             result.append(Suggestion(
-                id: "androidEmulators", title: "Android emulators",
-                detail: "Virtual devices from Android Studio. Each holds a full system image and its data.",
+                id: "androidEmulators", title: String(localized: "Android emulators"),
+                detail: String(localized: "Virtual devices from Android Studio. Each holds a full system image and its data."),
                 symbol: "cpu", safety: .managed, group: nil,
                 items: avd.children.filter { !$0.isAggregate }.sorted { $0.size > $1.size },
-                kind: .instructions("In Android Studio open Device Manager and delete the emulators you don't use, or wipe their data to keep them.")))
+                kind: .instructions(String(localized: "In Android Studio open Device Manager and delete the emulators you don't use, or wipe their data to keep them."))))
         }
 
         for group in [CleanupGroup.xcode, .docker] {
             let items = AppModel.groupItems(group, in: root)
             guard let hint = group.managedHint else { continue }
             result.append(Suggestion(
-                id: group.rawValue, title: "Clean up \(group.rawValue)",
-                detail: "Managed by its own tools, so Warren won't move it to the Trash.",
+                id: group.rawValue, title: String(localized: "Clean up \(group.title)"),
+                detail: String(localized: "Managed by its own tools, so Warren won't move it to the Trash."),
                 symbol: group.symbol, safety: .managed, group: group,
-                items: items, kind: .instructions(hint)))
+                items: items, kind: .instructions(group.managedAlternative ?? hint, command: group.managedCommand)))
         }
 
         let order: [Safety] = [.safe, .review, .managed]

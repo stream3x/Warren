@@ -1,6 +1,6 @@
-# Warren
+# DutyDesk Warren
 
-A macOS app that scans the whole startup disk, groups what it finds (developer caches, build output, app data, Docker, Xcode, downloads, media, other users…), labels each item **Safe**, **Review** or **Managed**, and moves what you select to the Trash.
+A macOS app from [DutyDesk](https://dutydesk.pro/) that scans the whole startup disk, groups what it finds (developer caches, build output, app data, Docker, Xcode, downloads, media, other users…), labels each item **Safe**, **Review** or **Managed**, and moves what you select to the Trash.
 
 ## Run it
 
@@ -17,7 +17,7 @@ When run from Xcode or `swift run`, the app inherits Xcode's or Terminal's permi
 ## Build an app to copy to other Macs
 
 ```bash
-./Scripts/make-app.sh       # creates build/Warren.app
+./Scripts/make-app.sh       # creates "build/DutyDesk Warren.app"
 ```
 
 **Keep permissions across rebuilds.** macOS ties Full Disk Access to the app's signature. An ad-hoc signature changes with every build, so macOS asks again each time. To sign with a stable identity, put it in `Scripts/signing.local` (git-ignored):
@@ -29,18 +29,36 @@ echo 'SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"' > Scripts/signing.l
 
 You can also set `SIGN_IDENTITY` in the environment. Without either, the script signs ad-hoc and prints a warning.
 
-Copy `build/Warren.app` to `/Applications` on the other Mac, open it, and grant it Full Disk Access when the app asks. The ad-hoc signature works on your own Macs; Gatekeeper will warn on others (right-click › Open the first time). For wider distribution, sign with a Developer ID certificate and notarize:
+Copy `build/DutyDesk Warren.app` to `/Applications` on the other Mac, open it, and grant it Full Disk Access when the app asks. The ad-hoc signature works on your own Macs; Gatekeeper will warn on others (right-click › Open the first time). For wider distribution, sign with a Developer ID certificate and notarize:
 
 ```bash
-codesign --force --options runtime --sign "Developer ID Application: YOUR NAME" build/Warren.app
-ditto -c -k --keepParent build/Warren.app Warren.zip
-xcrun notarytool submit Warren.zip --keychain-profile "notary" --wait
-xcrun stapler staple build/Warren.app
+codesign --force --options runtime --sign "Developer ID Application: YOUR NAME" "build/DutyDesk Warren.app"
+ditto -c -k --keepParent "build/DutyDesk Warren.app" DutyDesk-Warren.zip
+xcrun notarytool submit DutyDesk-Warren.zip --keychain-profile "notary" --wait
+xcrun stapler staple "build/DutyDesk Warren.app"
 ```
 
 ## App icon
 
 `Resources/AppIcon.icns` holds every macOS size (16–1024 px); `make-app.sh` copies it into the app. Sizes 16 and 32 use a simplified glyph. `Resources/AppIcon-1024.png` is the master for an Xcode asset catalog later.
+
+## Languages
+
+Warren follows the Mac's language: English, Russian, Ukrainian, Hebrew, German, French, Spanish, Italian, Portuguese (Brazil), Japanese, Korean and Chinese (Simplified). To try one without changing the Mac's settings:
+
+```bash
+open "build/DutyDesk Warren.app" --args -AppleLanguages "(he)"
+```
+
+Translations are in `Resources/Localization/<language>.lproj`: `Localizable.strings` for plain text, `Localizable.stringsdict` for sentences with a count ("1 item", "5 items"), since languages such as Russian have several plural forms. The keys are the English text in the code. `make-app.sh` copies them into the app.
+
+After changing text in the code, list what each language is missing:
+
+```bash
+Scripts/localizations.py check
+```
+
+`Scripts/localizations.py import <dir>` writes the `.lproj` files from `<dir>/<language>.json` files (`{"strings": {...}, "plurals": {key: {"one": ..., "other": ...}}}`).
 
 ## How it works
 

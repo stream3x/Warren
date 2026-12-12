@@ -23,7 +23,10 @@ struct SelectionTrayView: View {
                             .foregroundStyle(.secondary)
                         Spacer()
                         Button("Clear") { model.clearSelection() }
-                        Button("Move to Trash…", role: .destructive) { confirming = true }
+                        Button("Move to Trash…", role: .destructive) {
+                            // Say so before asking, if something selected is already gone.
+                            if model.selectionStillExists() { confirming = true }
+                        }
                             .buttonStyle(.borderedProminent)
                             .tint(Theme.danger)
                     }
@@ -33,7 +36,7 @@ struct SelectionTrayView: View {
             }
             .background(Theme.panel)
             .confirmationDialog(
-                "Move \(items.count) item\(items.count == 1 ? "" : "s") (\(model.selectionSize.formattedBytes)) to the Trash?",
+                "Move \(items.count) items (\(model.selectionSize.formattedBytes)) to the Trash?",
                 isPresented: $confirming
             ) {
                 Button("Move to Trash", role: .destructive) { model.moveSelectionToTrash() }
@@ -46,13 +49,13 @@ struct SelectionTrayView: View {
 
     private func confirmationMessage(_ items: [ScanNode]) -> String {
         let review = items.filter { $0.safety == .review }
-        var lines = items.prefix(8).map { "• \($0.name) — \($0.size.formattedBytes) (\($0.safety.rawValue))" }
-        if items.count > 8 { lines.append("…and \(items.count - 8) more") }
+        var lines = items.prefix(8).map { "• \($0.name) — \($0.size.formattedBytes) (\($0.safety.title))" }
+        if items.count > 8 { lines.append(String(localized: "…and \(items.count - 8) more")) }
         if !review.isEmpty {
             lines.append("")
-            lines.append("\(review.count) item\(review.count == 1 ? " is" : "s are") marked Review and may be your own data.")
+            lines.append(String(localized: "\(review.count) items are marked Review and may be your own data."))
         }
-        lines.append("You can restore anything from the Trash until you empty it.")
+        lines.append(String(localized: "You can restore anything from the Trash until you empty it."))
         return lines.joined(separator: "\n")
     }
 }

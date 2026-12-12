@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct ItemListView: View {
@@ -14,6 +15,7 @@ struct ItemListView: View {
         let rows = ItemListRows(items: model.listItems, filter: filter,
                                 showsSmall: showsSmallItems, sortOrder: sortOrder)
         VStack(spacing: 0) {
+            if model.isSearching { searchBanner }
             controls(rows)
             GeometryReader { geo in
                 let compact = geo.size.width < Self.compactWidth
@@ -41,7 +43,7 @@ struct ItemListView: View {
                 get: { !removable.isEmpty && selectedCount == removable.count },
                 set: { select in removable.forEach { model.setSelected($0, select) } }
             )) {
-                Text(selectedCount > 0 ? "\(selectedCount.formatted()) of \(removable.count.formatted()) selected"
+                Text(selectedCount > 0 ? "\(selectedCount) of \(removable.count) selected"
                                        : "Select all shown")
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -66,7 +68,7 @@ struct ItemListView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(Theme.cream.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
+            .background(Theme.text.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
             .frame(maxWidth: 260)
         }
         .font(.callout)
@@ -74,15 +76,43 @@ struct ItemListView: View {
         .padding(.vertical, 6)
     }
 
+    /// Says the list is showing search results from the whole scan, with a way out.
+    private var searchBanner: some View {
+        let count = model.listItems.count
+        let capped = count >= AppModel.maxSearchResults
+        return HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Theme.accent)
+            Group {
+                if count == 0 {
+                    Text("Nothing named “\(model.searchQuery)” in the scan")
+                } else if capped {
+                    Text("Largest \(count) results for “\(model.searchQuery)” across the whole scan")
+                } else {
+                    Text("\(count) results for “\(model.searchQuery)” across the whole scan")
+                }
+            }
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer()
+            Button("Clear Search") { model.searchQuery = "" }
+                .buttonStyle(.borderless)
+        }
+        .font(.callout)
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Theme.accent.opacity(0.12))
+    }
+
     private func smallItemsBar(_ rows: ItemListRows) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "line.3.horizontal.decrease").foregroundStyle(Theme.secondaryText)
             if showsSmallItems {
-                Text("Showing \(rows.smallCount.formatted()) items under 1 MB")
+                Text("Showing \(rows.smallCount) items under 1 MB")
             } else {
                 Text(rows.hiddenSmallBytes < 1_000
-                     ? "\(rows.hiddenSmallCount.formatted()) empty or tiny items hidden"
-                     : "\(rows.hiddenSmallCount.formatted()) items under 1 MB hidden (\(rows.hiddenSmallBytes.formattedBytes) in all)")
+                     ? "\(rows.hiddenSmallCount) empty or tiny items hidden"
+                     : "\(rows.hiddenSmallCount) items under 1 MB hidden (\(rows.hiddenSmallBytes.formattedBytes) in all)")
             }
             Button(showsSmallItems ? "Hide" : "Show") { showsSmallItems.toggle() }
                 .buttonStyle(.borderless)
@@ -102,7 +132,11 @@ struct ItemListView: View {
         // pushed past the right edge.
         // Each column also takes about 17 pt of spacing and padding, plus the scroll bar.
         let columns: CGFloat = compact ? 4 : 7
-        let fixed: CGFloat = (compact ? (24 + 72 + 84) : (24 + 120 + 72 + 84 + 100)) + columns * 17 + 16
+        let safetyWidth = Self.columnWidth("Safety", atLeast: 72)
+        let sizeWidth = Self.columnWidth("Size", atLeast: 84)
+        let dateWidth = Self.columnWidth("Last opened", atLeast: 100)
+        let fixed: CGFloat = (compact ? (24 + safetyWidth + sizeWidth)
+                                      : (24 + 120 + safetyWidth + sizeWidth + dateWidth)) + columns * 17 + 16
         let flexible = max(160, width - fixed)
         let nameWidth = compact ? flexible : flexible * 0.5
         let locationWidth = flexible - nameWidth
@@ -115,7 +149,8 @@ struct ItemListView: View {
                 ))
                 .labelsHidden()
                 .disabled(!model.canSelect(node))
-                .help(model.canSelect(node) ? "Select to remove" : (node.group.managedHint ?? "Can't be removed from here"))
+                .help(model.canSelect(node) ? String(localized: "Select to remove")
+                      : (node.group.managedHint ?? String(localized: "Can't be removed from here")))
             }
             .width(24)
 
@@ -123,7 +158,7 @@ struct ItemListView: View {
                 if compact {
                     VStack(alignment: .leading, spacing: 1) {
                         Label(node.name, systemImage: node.isDirectory ? "folder" : "doc")
-                        Text("\(node.group.rawValue) · \(node.path)")
+                        Text(verbatim: "\(node.group.title) · \(node.path)")
                             .font(.caption)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -148,8 +183,8 @@ struct ItemListView: View {
                 }
                 .width(min: 100, ideal: locationWidth)
 
-                TableColumn("Group", value: \ScanNode.group.rawValue) { node in
-                    Text(node.group.rawValue).lineLimit(1)
+                TableColumn("Group", value: \ScanNode.group.title) { node in
+                    Text(node.group.title).lineLimit(1)
                 }
                 .width(min: 80, ideal: 120)
             }
@@ -157,14 +192,14 @@ struct ItemListView: View {
             TableColumn("Safety", value: \ScanNode.safety.sortRank) { node in
                 SafetyBadge(safety: node.safety)
             }
-            .width(72)
+            .width(safetyWidth)
 
             TableColumn("Size", value: \ScanNode.size) { node in
                 Text(node.size.formattedBytes)
                     .monospacedDigit()
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .width(84)
+            .width(sizeWidth)
 
             if !compact {
                 TableColumn("Last opened", value: \ScanNode.lastAccessForSorting) { node in
@@ -172,7 +207,7 @@ struct ItemListView: View {
                         .foregroundStyle(.secondary)
                         .help(node.isDirectory ? "When anything in this folder was last opened" : "When this file was last opened")
                 }
-                .width(100)
+                .width(dateWidth)
             }
         }
         .onChange(of: model.revealedNode?.id) { _, id in
@@ -223,6 +258,14 @@ struct ItemListView: View {
                 }
             }
         }
+    }
+
+    /// Wide enough for the column's header in the current language, and never below `minimum`.
+    private static func columnWidth(_ title: String.LocalizationValue, atLeast minimum: CGFloat) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        let text = String(localized: title) as NSString
+        // Room for the sort arrow and the header's padding.
+        return max(minimum, ceil(text.size(withAttributes: [.font: font]).width) + 30)
     }
 
     /// Space ticks the highlighted rows, or unticks them if they are all ticked already.

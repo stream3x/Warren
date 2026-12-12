@@ -1,8 +1,34 @@
 import AppKit
 import SwiftUI
 
+/// Which of the map and the list the main area shows.
+enum DetailLayout: String, CaseIterable, Identifiable {
+    case map, both, list
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .map: String(localized: "Map Only")
+        case .both: String(localized: "Map and List")
+        case .list: String(localized: "List Only")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .map: "square.grid.2x2"
+        case .both: "rectangle.split.1x2"
+        case .list: "list.bullet"
+        }
+    }
+}
+
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(UpdateChecker.self) private var updates
+    @AppStorage("detailLayout") private var layout: DetailLayout = .both
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         @Bindable var model = model
@@ -14,16 +40,29 @@ struct ContentView: View {
                 DiskHeaderView()
                     .padding()
                 Divider()
-                if model.root == nil {
+                if model.root == nil, model.isOpeningScan {
+                    ProgressView("Opening the last scan…")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if model.root == nil {
                     WelcomeView()
+                } else if model.isSearching {
+                    // Search results are a list, whatever the layout.
+                    ItemListView()
                 } else if model.sidebarSelection == .blocked || model.sidebarSelection == .notVisible {
                     BlockedFoldersView()
                 } else {
-                    VSplitView {
+                    switch layout {
+                    case .map:
                         TreemapView()
-                            .frame(minHeight: 260)
+                    case .list:
                         ItemListView()
-                            .frame(minHeight: 180)
+                    case .both:
+                        VSplitView {
+                            TreemapView()
+                                .frame(minHeight: 260)
+                            ItemListView()
+                                .frame(minHeight: 180)
+                        }
                     }
                 }
                 SelectionTrayView()
@@ -35,29 +74,101 @@ struct ContentView: View {
                     .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
             }
         }
+        .navigationTitle(Text(verbatim: AppInfo.name))
+        .navigationSubtitle(subtitle)
+        .searchable(text: $model.searchQuery, placement: .toolbar, prompt: "Search the whole disk")
+        .searchFocused($searchFocused)
+        .onChange(of: model.searchFocusRequest) { searchFocused = true }
         .toolbar {
+            ToolbarItemGroup(placement: .navigation) {
+                ControlGroup {
+                    Button("Back", systemImage: "chevron.backward") { model.goBack() }
+                        .disabled(!model.canGoBack)
+                        .help("Back (⌘[)")
+                    Button("Forward", systemImage: "chevron.forward") { model.goForward() }
+                        .disabled(!model.canGoForward)
+                        .help("Forward (⌘])")
+                }
+                .controlGroupStyle(.navigation)
+                Button("Enclosing Folder", systemImage: "arrow.up") { model.zoomOut() }
+                    .disabled(!model.canGoUp)
+                    .help("Enclosing folder (⌘↑)")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Picker("Layout", selection: $layout) {
+                    ForEach(DetailLayout.allCases) { option in
+                        Label(option.title, systemImage: option.symbol).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelStyle(.iconOnly)
+                .help("Show the map, the list, or both (⌘1, ⌘2, ⌘3)")
+                .disabled(model.root == nil)
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("Suggestions", systemImage: "sidebar.right") {
                     model.showsSuggestions.toggle()
                 }
-                .help(model.showsSuggestions ? "Hide Suggestions" : "Show Suggestions")
+                .help(model.showsSuggestions ? "Hide Suggestions (⌥⌘S)" : "Show Suggestions (⌥⌘S)")
             }
             ToolbarItem(placement: .primaryAction) {
                 if model.isScanning {
                     Button("Stop", systemImage: "stop.fill") { model.stopScan() }
+                        .help("Stop scanning")
                 } else {
                     Button(model.root == nil ? "Scan" : "Rescan", systemImage: "arrow.clockwise") {
                         model.startScan()
                     }
+                    .help(rescanHelp)
                 }
             }
         }
-        .toolbarBackground(Theme.navy, for: .windowToolbar)
+        .toolbarBackground(Theme.toolbar, for: .windowToolbar)
         .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+        .task {
+            // Settings › General: show the last saved scan, and scan again if asked to.
+            model.openLatestSavedScan()
+            updates.checkIfDue()
+            if UserDefaults.standard.bool(forKey: SettingsKey.scanOnLaunch), !model.isScanning {
+                model.startScan()
+            }
+        }
+        .confirmationDialog("Delete all saved scans?", isPresented: $model.confirmingDeleteScans) {
+            Button("Delete Saved Scans", role: .destructive) { model.deleteAllSavedScans() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes Warren's saved copies of earlier scans. Nothing on your disk is touched.")
+        }
+        .alert("This file or folder was not found",
+               isPresented: Binding(get: { model.missingItemName != nil },
+                                    set: { if !$0 { model.missingItemName = nil } })) {
+            Button("Rescan") { model.startScan() }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("“\(model.missingItemName ?? "")” was moved or deleted since the scan. Rescan your system to see what's there now.")
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // The user may have just granted Full Disk Access in System Settings.
             model.refreshPermissions()
         }
+    }
+
+    /// Under the title: live progress while scanning, otherwise when the scan ran and what it found.
+    private var subtitle: String {
+        if model.isScanning {
+            return String(localized: "Scanning… \(model.progress.files) files · \(model.progress.bytes.formattedBytes)")
+        }
+        guard let root = model.root, let scannedAt = model.scannedAt else { return String(localized: "Not scanned yet") }
+        let time = Calendar.current.isDateInToday(scannedAt)
+            ? scannedAt.formatted(date: .omitted, time: .shortened)
+            : scannedAt.formatted(date: .abbreviated, time: .shortened)
+        return String(localized: "Scanned \(time) · \(root.size.formattedBytes) in \(root.fileCount) files")
+    }
+
+    private var rescanHelp: String {
+        guard let scannedAt = model.scannedAt else { return String(localized: "Scan the startup disk (⌘R)") }
+        let ago = scannedAt.formatted(.relative(presentation: .named))
+        return String(localized: "Scan again: last scan was \(ago) (⌘R)")
     }
 }
 

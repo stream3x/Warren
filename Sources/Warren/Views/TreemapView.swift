@@ -9,9 +9,9 @@ enum TreemapColorMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .folders: "Folders"
-        case .groups: "Groups"
-        case .safety: "Safety"
+        case .folders: String(localized: "Folders")
+        case .groups: String(localized: "Groups")
+        case .safety: String(localized: "Safety")
         }
     }
 }
@@ -71,6 +71,9 @@ struct TreemapView: View {
                 .onAppear { self.bounds = bounds }
                 .onChange(of: geo.size) { _, size in self.bounds = CGRect(origin: .zero, size: size) }
             }
+            // The map is a picture, not text: in right-to-left languages SwiftUI would flip the
+            // canvas, mirroring its labels and moving clicks off their tiles.
+            .environment(\.layoutDirection, .leftToRight)
             footer
         }
         .padding([.horizontal, .top])
@@ -170,7 +173,7 @@ struct TreemapView: View {
         let rgb = rgb(for: tile.node)
         var color = rgb.color
         if tile.node.isAggregate { color = color.opacity(0.55) }
-        if dimmed { color = Theme.cream.opacity(0.06) }
+        if dimmed { color = Theme.text.opacity(0.06) }
         let isHeader = tile.depth == 1 && tile.node.isDirectory && !tile.node.children.isEmpty
         if isHeader { color = color.opacity(dimmed ? 1 : 0.35) }
 
@@ -178,9 +181,9 @@ struct TreemapView: View {
         context.fill(path, with: .color(color))
 
         if model.isSelected(tile.node) {
-            context.stroke(path, with: .color(Theme.cream), lineWidth: 3)
+            context.stroke(path, with: .color(Theme.text), lineWidth: 3)
         } else if hovered === tile.node {
-            context.stroke(path, with: .color(Theme.cream.opacity(0.85)), lineWidth: 1.5)
+            context.stroke(path, with: .color(Theme.text.opacity(0.85)), lineWidth: 1.5)
         }
 
         let textColor = dimmed ? Theme.secondaryText
@@ -248,7 +251,7 @@ struct TreemapView: View {
                 Text(node.path).lineLimit(1).truncationMode(.middle)
                 Text(node.size.formattedBytes).monospacedDigit()
                 SafetyBadge(safety: node.safety)
-                Text(node.group.rawValue).foregroundStyle(.secondary)
+                Text(node.group.title).foregroundStyle(.secondary)
             }
             .font(.callout)
         } else if colorMode != .folders {
@@ -268,14 +271,14 @@ struct TreemapView: View {
             case .folders:
                 return []
             case .safety:
-                return Safety.allCases.map { ($0.rawValue, $0.rgb) }
+                return Safety.allCases.map { ($0.title, $0.rgb) }
             case .groups:
                 let tiles = layout(focus: model.focus, in: bounds)
                 var area: [CleanupGroup: CGFloat] = [:]
                 for tile in tiles where tile.depth == 2 || tile.node.children.isEmpty || !tile.node.isDirectory {
                     area[model.makeup(of: tile.node).group, default: 0] += tile.rect.width * tile.rect.height
                 }
-                return area.sorted { $0.value > $1.value }.map { ($0.key.rawValue, $0.key.mapRGB) }
+                return area.sorted { $0.value > $1.value }.map { ($0.key.title, $0.key.mapRGB) }
             }
         }()
         return HStack(spacing: 12) {
@@ -391,7 +394,7 @@ struct SafetyBadge: View {
     let safety: Safety
 
     var body: some View {
-        Text(safety.rawValue)
+        Text(safety.title)
             .font(.caption.weight(.medium))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)

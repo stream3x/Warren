@@ -15,13 +15,13 @@ enum SidebarItem: Hashable {
 
     var title: String {
         switch self {
-        case .all: "Everything"
-        case .largeFiles: "Large files"
-        case .oldFiles: "Unused for a year"
-        case .group(let group): group.rawValue
-        case .blocked: "Folders blocked"
-        case .notVisible: "Not visible to scan"
-        case .suggestion: "Suggestion"
+        case .all: String(localized: "Everything")
+        case .largeFiles: String(localized: "Large files")
+        case .oldFiles: AppModel.unusedTitle(months: AppModel.unusedMonths)
+        case .group(let group): group.title
+        case .blocked: String(localized: "Folders blocked")
+        case .notVisible: String(localized: "Not visible to scan")
+        case .suggestion: String(localized: "Suggestion")
         }
     }
 
@@ -41,11 +41,67 @@ enum SidebarItem: Hashable {
 @MainActor
 @Observable
 final class AppModel {
-    static let largeFileThreshold: Int64 = 500_000_000
+    /// Settings › General: what counts as a large file, and how long unopened counts as unused.
+    nonisolated static var largeFileThreshold: Int64 {
+        let value = UserDefaults.standard.object(forKey: SettingsKey.largeFileSize) as? Int
+        return Int64(value ?? 500_000_000)
+    }
+    nonisolated static var unusedMonths: Int {
+        (UserDefaults.standard.object(forKey: SettingsKey.unusedMonths) as? Int) ?? 12
+    }
     static let oldFileThreshold: Int64 = 100_000_000
 
     var root: ScanNode?
-    var focus: ScanNode? { didSet { refreshList() } }
+    var focus: ScanNode? {
+        didSet {
+            // Remember where we were for Back, unless Back or Forward is what moved us.
+            if !isMovingThroughHistory, let oldValue, oldValue !== focus {
+                backStack.append(oldValue)
+                if backStack.count > 100 { backStack.removeFirst() }
+                forwardStack.removeAll()
+            }
+            refreshList()
+        }
+    }
+
+    // MARK: - History
+
+    private(set) var backStack: [ScanNode] = []
+    private(set) var forwardStack: [ScanNode] = []
+    @ObservationIgnored private var isMovingThroughHistory = false
+
+    var canGoBack: Bool { !backStack.isEmpty }
+    var canGoForward: Bool { !forwardStack.isEmpty }
+    var canGoUp: Bool { focus?.parent != nil }
+
+    func goBack() {
+        guard let target = backStack.popLast() else { return }
+        if let focus { forwardStack.append(focus) }
+        move(to: target)
+    }
+
+    func goForward() {
+        guard let target = forwardStack.popLast() else { return }
+        if let focus { backStack.append(focus) }
+        move(to: target)
+    }
+
+    private func move(to node: ScanNode) {
+        guard checkStillExists(node) else { return }
+        isMovingThroughHistory = true
+        defer { isMovingThroughHistory = false }
+        // History is about folders on the map; leave a group or suggestion view to show it.
+        if sidebarSelection != .all, sidebarSelection != nil { sidebarSelection = .all }
+        focus = node
+    }
+
+    /// Drops history entries that are no longer on disk (moved to the Trash) or from an old scan.
+    private func pruneHistory() {
+        guard let root else { backStack = []; forwardStack = []; return }
+        let isLive: (ScanNode) -> Bool = { $0 === root || $0.ancestors.last === root }
+        backStack.removeAll { !isLive($0) }
+        forwardStack.removeAll { !isLive($0) }
+    }
     var sidebarSelection: SidebarItem? = .all {
         didSet {
             // Picking a group or a suggestion starts its map from the top, showing its items.
@@ -99,14 +155,120 @@ final class AppModel {
         scanTask = Task {
             let (tree, unreadable) = await scanner.scan()
             guard !Task.isCancelled else { self.isScanning = false; return }
-            self.root = tree
-            self.unreadable = unreadable
-            self.scannedAt = Date()
             self.isScanning = false
-            self.volume = VolumeInfo.current()
-            self.focus = tree
-            self.recomputeTotals()
+            self.show(tree, unreadable: unreadable, scannedAt: Date(), savedAt: nil)
+            self.saveCurrentScan()
         }
+    }
+
+    /// Puts a scan on screen, fresh or loaded from disk.
+    private func show(_ tree: ScanNode, unreadable: [String], scannedAt: Date, savedAt url: URL?) {
+        root = tree
+        self.unreadable = unreadable
+        self.scannedAt = scannedAt
+        openedScanURL = url
+        volume = VolumeInfo.current()
+        selection = [:]
+        sidebarSelection = .all
+        focus = tree
+        backStack = []
+        forwardStack = []
+        recomputeTotals()
+    }
+
+    // MARK: - Saved scans
+
+    /// The saved scan on screen, when it was opened from disk rather than scanned this session.
+    private(set) var openedScanURL: URL?
+    /// Where the scan on screen is saved; updated after Move to Trash so the saved copy matches.
+    private(set) var currentScanURL: URL?
+    private(set) var savedScans: [ScanStore.Entry] = []
+    private(set) var isOpeningScan = false
+
+    /// True while showing a scan from an earlier session: what's on disk may have changed.
+    var isShowingSavedScan: Bool { openedScanURL != nil }
+
+    nonisolated static var keepsScans: Int {
+        (UserDefaults.standard.object(forKey: SettingsKey.keptScans) as? Int) ?? 10
+    }
+
+    func refreshSavedScans() {
+        savedScans = ScanStore.entries()
+    }
+
+    /// Saves the scan on screen in the background, replacing its earlier copy.
+    func saveCurrentScan() {
+        guard let root, let scannedAt, Self.keepsScans > 0 else { return }
+        let archive = ScanArchive(root: root, date: scannedAt, unreadable: unreadable)
+        let keep = Self.keepsScans
+        Task.detached(priority: .utility) {
+            let url = try? ScanStore.save(archive)
+            ScanStore.prune(keeping: keep)
+            await MainActor.run {
+                self.currentScanURL = url
+                self.refreshSavedScans()
+            }
+        }
+    }
+
+    /// Opens a saved scan. Reading a large scan takes a moment, so it happens in the background.
+    func openSavedScan(_ entry: ScanStore.Entry) {
+        guard !isScanning, !isOpeningScan else { return }
+        isOpeningScan = true
+        Task.detached(priority: .userInitiated) {
+            let archive = try? ScanStore.load(entry.url)
+            let tree = archive?.makeTree()
+            await MainActor.run {
+                self.isOpeningScan = false
+                guard let archive, let tree else {
+                    self.statusMessage = String(localized: "That saved scan couldn't be opened.")
+                    return
+                }
+                // A new scan finished while this one loaded: keep the newer one on screen.
+                if self.root != nil, self.openedScanURL == nil, (self.scannedAt ?? .distantPast) > archive.date { return }
+                self.show(tree, unreadable: archive.unreadable, scannedAt: archive.date, savedAt: entry.url)
+                self.currentScanURL = entry.url
+            }
+        }
+    }
+
+    /// At launch: show the newest saved scan, if Settings allows it.
+    func openLatestSavedScan() {
+        refreshSavedScans()
+        guard root == nil, UserDefaults.standard.object(forKey: SettingsKey.openLastScan) as? Bool ?? true,
+              let latest = savedScans.first else { return }
+        openSavedScan(latest)
+    }
+
+    /// Asks before deleting every saved scan (from the menu or Settings).
+    var confirmingDeleteScans = false
+
+    func deleteAllSavedScans() {
+        ScanStore.deleteAll()
+        currentScanURL = nil
+        refreshSavedScans()
+    }
+
+    // MARK: - Missing items
+
+    /// Set when an action finds that an item from the scan is no longer on disk.
+    var missingItemName: String?
+
+    /// False (and the "not found" message shown) when the item was moved or deleted since the scan.
+    func checkStillExists(_ node: ScanNode) -> Bool {
+        guard isGone(node.url) else { return true }
+        missingItemName = node.isAggregate ? (node.parent?.name ?? node.name) : node.name
+        return false
+    }
+
+    /// Whether an item is gone from disk. Tests replace it to use made-up paths.
+    @ObservationIgnored var isGone: (URL) -> Bool = { AppModel.isMissing($0) }
+
+    /// Only "no such file" counts as missing. An item macOS won't let Warren look at still exists.
+    nonisolated static func isMissing(_ url: URL) -> Bool {
+        var info = stat()
+        if lstat(url.path, &info) == 0 { return false }
+        return errno == ENOENT || errno == ENOTDIR
     }
 
     func stopScan() {
@@ -128,7 +290,7 @@ final class AppModel {
     // MARK: - Navigation
 
     func zoom(into node: ScanNode) {
-        guard node.isDirectory, !node.children.isEmpty else { return }
+        guard node.isDirectory, !node.children.isEmpty, checkStillExists(node) else { return }
         focus = node
     }
 
@@ -137,6 +299,7 @@ final class AppModel {
 
     /// Lists the node's folder and selects the node in the list.
     func showInList(_ node: ScanNode) {
+        guard checkStillExists(node) else { return }
         sidebarSelection = .all
         focus = node.parent ?? root
         revealedNode = node
@@ -185,7 +348,7 @@ final class AppModel {
     var mapScope: MapScope? {
         guard focus == nil || focus === root else { return nil }
         if let group = highlightedGroup {
-            return MapScope(title: group.rawValue, size: totals[.group(group)] ?? 0)
+            return MapScope(title: group.title, size: totals[.group(group)] ?? 0)
         }
         if let suggestion = shownSuggestion {
             return MapScope(title: suggestion.title, size: suggestion.size)
@@ -195,8 +358,53 @@ final class AppModel {
 
     // MARK: - Lists
 
+    /// Text in the toolbar's search field. While it's set, the list shows matches from the whole scan.
+    var searchQuery = "" { didSet { if searchQuery != oldValue { refreshList() } } }
+    nonisolated static let maxSearchResults = 1_000
+
+    /// Bumped by the Find command; the window focuses its search field when it changes.
+    var searchFocusRequest = 0
+
+    var isSearching: Bool { searchQuery.trimmingCharacters(in: .whitespaces).count >= 2 }
+
+    /// Files and folders anywhere in the scan whose name contains the query, largest first.
+    static func search(_ query: String, in root: ScanNode, limit: Int = maxSearchResults) -> [ScanNode] {
+        let query = query.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return [] }
+        var matches: [ScanNode] = []
+        root.walk { node in
+            if node !== root, !node.isAggregate,
+               node.name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+                matches.append(node)
+            }
+            return true
+        }
+        // Drop matches inside another match (node_modules inside node_modules) to keep sizes honest.
+        let ids = Set(matches.map(ObjectIdentifier.init))
+        matches.removeAll { $0.ancestors.contains { ids.contains(ObjectIdentifier($0)) } }
+        return Array(matches.sorted { $0.size > $1.size }.prefix(limit))
+    }
+
+    /// The sidebar row for files nobody opened lately, worded for the chosen period.
+    nonisolated static func unusedTitle(months: Int) -> String {
+        switch months {
+        case ..<12: String(localized: "Unused for 6 months")
+        case 12: String(localized: "Unused for a year")
+        default: String(localized: "Unused for 2 years")
+        }
+    }
+
+    /// Settings changed what counts as large or unused: rebuild the lists and suggestions.
+    func settingsChanged() {
+        recomputeTotals()
+    }
+
     func refreshList() {
         guard let root else { listItems = []; return }
+        if isSearching {
+            listItems = Self.search(searchQuery, in: root)
+            return
+        }
         switch sidebarSelection ?? .all {
         case .all:
             listItems = (focus ?? root).children
@@ -215,7 +423,7 @@ final class AppModel {
 
     /// Files over `oldFileThreshold` not opened in a year, largest first.
     static func oldFiles(in root: ScanNode, now: Date = Date()) -> [ScanNode] {
-        let cutoff = Calendar.current.date(byAdding: .year, value: -1, to: now) ?? now
+        let cutoff = Calendar.current.date(byAdding: .month, value: -unusedMonths, to: now) ?? now
         return files(in: root) { $0.size >= oldFileThreshold && ($0.lastAccess ?? now) < cutoff }
     }
 
@@ -405,7 +613,16 @@ final class AppModel {
     // MARK: - Actions
 
     /// Moves the selection to the Trash. Nothing is deleted permanently.
+    /// False (and the "not found" message shown) when something selected is no longer on disk.
+    func selectionStillExists() -> Bool {
+        guard let missing = effectiveSelection.first(where: { isGone($0.url) }) else { return true }
+        missingItemName = missing.name
+        return false
+    }
+
     func moveSelectionToTrash() {
+        // Something selected may be gone already (saved scans can be old): say so and change nothing.
+        guard selectionStillExists() else { return }
         let before = volume?.available ?? 0
         var moved = 0
         var failures: [String] = []
@@ -422,16 +639,24 @@ final class AppModel {
 
         selection = [:]
         volume = VolumeInfo.current()
+        if let focus, focus !== root, focus.ancestors.last !== root { self.focus = root }
+        pruneHistory()
         recomputeTotals()
         let freed = max(0, (volume?.available ?? 0) - before)
-        var message = "Moved \(moved) item\(moved == 1 ? "" : "s") to the Trash."
-        if freed > 0 { message += " \(freed.formattedBytes) freed now." }
-        message += " Empty the Trash to free the rest."
-        if !failures.isEmpty { message += " Couldn't move: \(failures.prefix(3).joined(separator: ", "))." }
+        var parts = [String(localized: "Moved \(moved) items to the Trash.")]
+        if freed > 0 { parts.append(String(localized: "\(freed.formattedBytes) freed now.")) }
+        parts.append(String(localized: "Empty the Trash to free the rest."))
+        if !failures.isEmpty {
+            let names = failures.prefix(3).formatted(.list(type: .and))
+            parts.append(String(localized: "Couldn't move: \(names)."))
+        }
+        let message = parts.joined(separator: " ")
+        if moved > 0 { saveCurrentScan() }
         statusMessage = message
     }
 
     func revealInFinder(_ node: ScanNode) {
+        guard checkStillExists(node) else { return }
         NSWorkspace.shared.activateFileViewerSelecting([node.url])
     }
 }

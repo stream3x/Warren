@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld empty or tiny items hidden</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Приховано %1$lld порожні або крихітні об’єкти</string>
+			<key>many</key>
+			<string>Приховано %1$lld порожніх або крихітних об’єктів</string>
+			<key>one</key>
+			<string>Приховано %1$lld порожній або крихітний об’єкт</string>
+			<key>other</key>
+			<string>Приховано %1$lld порожні або крихітні об’єкти</string>
+		</dict>
+	</dict>
+	<key>%lld files · %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld файли · %2$@</string>
+			<key>many</key>
+			<string>%1$lld файлів · %2$@</string>
+			<key>one</key>
+			<string>%1$lld файл · %2$@</string>
+			<key>other</key>
+			<string>%1$lld файли · %2$@</string>
+		</dict>
+	</dict>
+	<key>%lld folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld теки</string>
+			<key>many</key>
+			<string>%1$lld тек</string>
+			<key>one</key>
+			<string>%1$lld тека</string>
+			<key>other</key>
+			<string>%1$lld теки</string>
+		</dict>
+	</dict>
+	<key>%lld folders blocked</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld теки заблоковано</string>
+			<key>many</key>
+			<string>%1$lld тек заблоковано</string>
+			<key>one</key>
+			<string>%1$lld теку заблоковано</string>
+			<key>other</key>
+			<string>%1$lld теки заблоковано</string>
+		</dict>
+	</dict>
+	<key>%lld folders couldn't be read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Не вдалося прочитати %1$lld теки</string>
+			<key>many</key>
+			<string>Не вдалося прочитати %1$lld тек</string>
+			<key>one</key>
+			<string>Не вдалося прочитати %1$lld теку</string>
+			<key>other</key>
+			<string>Не вдалося прочитати %1$lld теки</string>
+		</dict>
+	</dict>
+	<key>%lld items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld об’єкти</string>
+			<key>many</key>
+			<string>%1$lld об’єктів</string>
+			<key>one</key>
+			<string>%1$lld об’єкт</string>
+			<key>other</key>
+			<string>%1$lld об’єкти</string>
+		</dict>
+	</dict>
+	<key>%lld items are marked Review and may be your own data.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld об’єкти позначено як «Перевірити», і вони можуть містити ваші дані.</string>
+			<key>many</key>
+			<string>%1$lld об’єктів позначено як «Перевірити», і вони можуть містити ваші дані.</string>
+			<key>one</key>
+			<string>%1$lld об’єкт позначено як «Перевірити», і він може містити ваші дані.</string>
+			<key>other</key>
+			<string>%1$lld об’єкти позначено як «Перевірити», і вони можуть містити ваші дані.</string>
+		</dict>
+	</dict>
+	<key>%lld items under 1 MB hidden (%@ in all)</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Приховано %1$lld об’єкти менші за 1 МБ (разом %2$@)</string>
+			<key>many</key>
+			<string>Приховано %1$lld об’єктів менших за 1 МБ (разом %2$@)</string>
+			<key>one</key>
+			<string>Приховано %1$lld об’єкт менший за 1 МБ (разом %2$@)</string>
+			<key>other</key>
+			<string>Приховано %1$lld об’єкти менші за 1 МБ (разом %2$@)</string>
+		</dict>
+	</dict>
+	<key>%lld results for “%@” across the whole scan</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld результати для «%2$@» у всьому скануванні</string>
+			<key>many</key>
+			<string>%1$lld результатів для «%2$@» у всьому скануванні</string>
+			<key>one</key>
+			<string>%1$lld результат для «%2$@» у всьому скануванні</string>
+			<key>other</key>
+			<string>%1$lld результати для «%2$@» у всьому скануванні</string>
+		</dict>
+	</dict>
+	<key>%lld suggestions hidden.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Приховано %1$lld пропозиції.</string>
+			<key>many</key>
+			<string>Приховано %1$lld пропозицій.</string>
+			<key>one</key>
+			<string>Приховано %1$lld пропозицію.</string>
+			<key>other</key>
+			<string>Приховано %1$lld пропозиції.</string>
+		</dict>
+	</dict>
+	<key>Largest %lld results for “%@” across the whole scan</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Найбільші результати (%1$lld) для «%2$@» у всьому скануванні</string>
+			<key>many</key>
+			<string>Найбільші результати (%1$lld) для «%2$@» у всьому скануванні</string>
+			<key>one</key>
+			<string>Найбільші результати (%1$lld) для «%2$@» у всьому скануванні</string>
+			<key>other</key>
+			<string>Найбільші результати (%1$lld) для «%2$@» у всьому скануванні</string>
+		</dict>
+	</dict>
+	<key>Move %lld items (%@) to the Trash?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Перемістити %1$lld об’єкти (%2$@) до кошика?</string>
+			<key>many</key>
+			<string>Перемістити %1$lld об’єктів (%2$@) до кошика?</string>
+			<key>one</key>
+			<string>Перемістити %1$lld об’єкт (%2$@) до кошика?</string>
+			<key>other</key>
+			<string>Перемістити %1$lld об’єкти (%2$@) до кошика?</string>
+		</dict>
+	</dict>
+	<key>Moved %lld items to the Trash.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld об’єкти переміщено до кошика.</string>
+			<key>many</key>
+			<string>%1$lld об’єктів переміщено до кошика.</string>
+			<key>one</key>
+			<string>%1$lld об’єкт переміщено до кошика.</string>
+			<key>other</key>
+			<string>%1$lld об’єкти переміщено до кошика.</string>
+		</dict>
+	</dict>
+	<key>Only the first %lld are listed.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Показано лише перші %1$lld.</string>
+			<key>many</key>
+			<string>Показано лише перші %1$lld.</string>
+			<key>one</key>
+			<string>Показано лише перші %1$lld.</string>
+			<key>other</key>
+			<string>Показано лише перші %1$lld.</string>
+		</dict>
+	</dict>
+	<key>Scanned %@ · %@ in %lld files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%3$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Скановано: %1$@ · %2$@ у %3$lld файлах</string>
+			<key>many</key>
+			<string>Скановано: %1$@ · %2$@ у %3$lld файлах</string>
+			<key>one</key>
+			<string>Скановано: %1$@ · %2$@ у %3$lld файлі</string>
+			<key>other</key>
+			<string>Скановано: %1$@ · %2$@ у %3$lld файлах</string>
+		</dict>
+	</dict>
+	<key>Scanning… %lld files · %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Сканування… файлів: %1$lld · %2$@</string>
+			<key>many</key>
+			<string>Сканування… файлів: %1$lld · %2$@</string>
+			<key>one</key>
+			<string>Сканування… файлів: %1$lld · %2$@</string>
+			<key>other</key>
+			<string>Сканування… файлів: %1$lld · %2$@</string>
+		</dict>
+	</dict>
+	<key>Showing %lld items under 1 MB</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Показано об’єкти менші за 1 МБ: %1$lld</string>
+			<key>many</key>
+			<string>Показано об’єкти менші за 1 МБ: %1$lld</string>
+			<key>one</key>
+			<string>Показано об’єкти менші за 1 МБ: %1$lld</string>
+			<key>other</key>
+			<string>Показано об’єкти менші за 1 МБ: %1$lld</string>
+		</dict>
+	</dict>
+	<key>Smaller files (%lld)</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>Менші файли (%1$lld)</string>
+			<key>many</key>
+			<string>Менші файли (%1$lld)</string>
+			<key>one</key>
+			<string>Менші файли (%1$lld)</string>
+			<key>other</key>
+			<string>Менші файли (%1$lld)</string>
+		</dict>
+	</dict>
+	<key>and %lld more…</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>і ще %1$lld…</string>
+			<key>many</key>
+			<string>і ще %1$lld…</string>
+			<key>one</key>
+			<string>і ще %1$lld…</string>
+			<key>other</key>
+			<string>і ще %1$lld…</string>
+		</dict>
+	</dict>
+	<key>…and %lld more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>…і ще %1$lld</string>
+			<key>many</key>
+			<string>…і ще %1$lld</string>
+			<key>one</key>
+			<string>…і ще %1$lld</string>
+			<key>other</key>
+			<string>…і ще %1$lld</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

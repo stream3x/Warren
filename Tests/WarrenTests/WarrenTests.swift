@@ -164,6 +164,7 @@ final class GroupTotalsTests: XCTestCase {
         let root = node("/", .other, size: 30, children: [home])
 
         let model = AppModel()
+        model.isGone = { _ in false }
         model.root = root
         model.sidebarSelection = .group(.appCaches)
         XCTAssertEqual(model.mapScope?.title, "App caches")
@@ -225,6 +226,7 @@ final class SuggestionTests: XCTestCase {
         let root = node("/", .other, .review, size: home.size, children: [home])
 
         let model = AppModel()
+        model.isGone = { _ in false }
         let suggestions = Suggestion.make(from: root, canSelect: model.canSelect)
 
         XCTAssertEqual(suggestions.map(\.id), ["developerCaches", CleanupGroup.docker.rawValue])
@@ -268,6 +270,7 @@ final class SuggestionTests: XCTestCase {
         XCTAssertNil(Suggestion.find("/Users/alex/missing", in: root))
 
         let model = AppModel()
+        model.isGone = { _ in false }
         let byID = Dictionary(uniqueKeysWithValues: Suggestion.make(from: root, canSelect: model.canSelect,
                                                                     home: "/Users/alex").map { ($0.id, $0) })
         // Installers in your own folders only, not ones apps keep in Library.
@@ -336,16 +339,12 @@ final class BlockedFoldersTests: XCTestCase {
 }
 
 final class InstructionsTests: XCTestCase {
-    func testCommandIsPulledOutForCopying() {
-        let parts = InstructionsView.split("Run `xcrun simctl delete unavailable`, or delete simulators in Xcode › Devices.")
-        XCTAssertEqual(parts.command, "xcrun simctl delete unavailable")
-        XCTAssertEqual(parts.rest, "Or delete simulators in Xcode › Devices.")
-    }
-
-    func testTextWithoutCommandIsKept() {
-        let parts = InstructionsView.split("In Finder choose Finder › Empty Trash.")
-        XCTAssertNil(parts.command)
-        XCTAssertEqual(parts.rest, "In Finder choose Finder › Empty Trash.")
+    func testManagedGroupsCarryTheirCommandApartFromTheText() {
+        // The command is kept out of the translated text, so it is never translated.
+        XCTAssertEqual(CleanupGroup.xcode.managedCommand, "xcrun simctl delete unavailable")
+        XCTAssertEqual(CleanupGroup.docker.managedCommand, "docker system prune -a")
+        XCTAssertFalse(CleanupGroup.xcode.managedAlternative?.contains("xcrun") ?? true)
+        XCTAssertNil(CleanupGroup.appData.managedCommand)
     }
 }
 
@@ -444,5 +443,167 @@ final class ItemListRowsTests: XCTestCase {
         folder.noteAccess(nil)
         folder.noteAccess(Date(timeIntervalSince1970: 50))
         XCTAssertEqual(folder.lastAccess, Date(timeIntervalSince1970: 100))
+    }
+}
+
+@MainActor
+final class NavigationAndSearchTests: XCTestCase {
+    private func folder(_ path: String, size: Int64, _ children: [ScanNode] = []) -> ScanNode {
+        let n = ScanNode(name: String(path.split(separator: "/").last ?? "/"), path: path,
+                         url: URL(fileURLWithPath: path), isDirectory: true, classification: .unclassified)
+        n.size = size
+        n.children = children
+        children.forEach { $0.parent = n }
+        return n
+    }
+
+    func testBackForwardRemembersFolders() {
+        let deep = folder("/a/b/c", size: 1, [folder("/a/b/c/d", size: 1)])
+        let b = folder("/a/b", size: 1, [deep])
+        let a = folder("/a", size: 1, [b])
+        let root = folder("/", size: 1, [a])
+        let model = AppModel()
+        model.isGone = { _ in false }
+        model.root = root
+        model.focus = root
+
+        model.zoom(into: a)
+        model.zoom(into: b)
+        XCTAssertTrue(model.canGoBack)
+        XCTAssertFalse(model.canGoForward)
+
+        model.goBack()
+        XCTAssertTrue(model.focus === a)
+        model.goBack()
+        XCTAssertTrue(model.focus === root)
+        XCTAssertFalse(model.canGoBack)
+        model.goForward()
+        XCTAssertTrue(model.focus === a)
+
+        // Going somewhere new clears Forward, like a browser.
+        model.zoom(into: b)
+        model.zoom(into: deep)
+        model.goBack()
+        model.zoom(into: b.children[0])
+        XCTAssertFalse(model.canGoForward)
+    }
+
+    func testSearchFindsNamesAnywhereAndSkipsNestedMatches() {
+        let inner = folder("/p/node_modules/x/node_modules", size: 10)
+        let x = folder("/p/node_modules/x", size: 10, [inner])
+        let outer = folder("/p/node_modules", size: 30, [x])
+        let other = folder("/q/Node_Modules", size: 50)
+        let root = folder("/", size: 80, [folder("/p", size: 30, [outer]), folder("/q", size: 50, [other])])
+
+        let results = AppModel.search("node_mod", in: root)
+        XCTAssertEqual(results.map(\.path), ["/q/Node_Modules", "/p/node_modules"])
+        XCTAssertTrue(AppModel.search("   ", in: root).isEmpty)
+    }
+}
+
+final class ScanArchiveTests: XCTestCase {
+    private func node(_ name: String, in parent: ScanNode?, size: Int64, isDirectory: Bool = true,
+                      group: CleanupGroup = .other, safety: Safety = .review) -> ScanNode {
+        let path = parent.map { $0.path == "/" ? "/" + name : $0.path + "/" + name } ?? "/"
+        let url = parent.map { $0.url.appendingPathComponent(name) } ?? URL(fileURLWithPath: "/System/Volumes/Data")
+        let n = ScanNode(name: parent == nil ? "Macintosh HD" : name, path: path, url: url,
+                         isDirectory: isDirectory, classification: Classification(group: group, safety: safety))
+        n.size = size
+        n.parent = parent
+        parent?.children.append(n)
+        return n
+    }
+
+    func testSavedScanRoundTrips() throws {
+        let root = node("", in: nil, size: 100)
+        let users = node("Users", in: root, size: 90)
+        let caches = node("Caches", in: users, size: 60, group: .appCaches, safety: .safe)
+        let movie = node("film.mov", in: users, size: 25, isDirectory: false, group: .media)
+        movie.lastAccess = Date(timeIntervalSince1970: 1_700_000_000)
+        let small = node("", in: users, size: 5, isDirectory: false)
+        small.isAggregate = true
+        small.fileCount = 12
+        caches.isRuleMatch = true
+        root.fileCount = 14
+
+        let archive = ScanArchive(root: root, date: Date(timeIntervalSince1970: 1_800_000_000), unreadable: ["/x"])
+        let data = try JSONEncoder().encode(archive)
+        let tree = try XCTUnwrap(try JSONDecoder().decode(ScanArchive.self, from: data).makeTree())
+
+        XCTAssertEqual(tree.url.path, "/System/Volumes/Data")
+        XCTAssertEqual(tree.children.map(\.name), ["Users"])
+        let restoredUsers = tree.children[0]
+        XCTAssertEqual(restoredUsers.children.map(\.path), ["/Users/Caches", "/Users/film.mov", "/Users"])
+        XCTAssertEqual(restoredUsers.children[0].group, .appCaches)
+        XCTAssertEqual(restoredUsers.children[0].safety, .safe)
+        XCTAssertTrue(restoredUsers.children[0].isRuleMatch)
+        XCTAssertEqual(restoredUsers.children[1].lastAccess, movie.lastAccess)
+        XCTAssertFalse(restoredUsers.children[1].isDirectory)
+        XCTAssertEqual(restoredUsers.children[1].url.path, "/System/Volumes/Data/Users/film.mov")
+        XCTAssertTrue(restoredUsers.children[2].isAggregate)
+        XCTAssertEqual(restoredUsers.children[2].fileCount, 12)
+        XCTAssertTrue(restoredUsers.children[2].parent === restoredUsers)
+        XCTAssertEqual(archive.summary.size, 100)
+    }
+
+    func testDamagedArchiveIsRefused() {
+        var archive = ScanArchive(root: node("", in: nil, size: 1), date: Date(), unreadable: [])
+        archive.sizes = []
+        XCTAssertNil(archive.makeTree())
+    }
+
+    func testOnlyAbsentItemsCountAsMissing() {
+        XCTAssertFalse(AppModel.isMissing(URL(fileURLWithPath: NSTemporaryDirectory())))
+        XCTAssertTrue(AppModel.isMissing(URL(fileURLWithPath: "/tmp/warren-\(UUID().uuidString)")))
+    }
+}
+
+@MainActor
+final class MissingItemTests: XCTestCase {
+    func testActingOnAGoneItemShowsTheMessageAndChangesNothing() {
+        let folder = ScanNode(name: "old", path: "/old", url: URL(fileURLWithPath: "/old"),
+                              isDirectory: true, classification: Classification(group: .appCaches, safety: .safe))
+        let file = ScanNode(name: "f", path: "/old/f", url: URL(fileURLWithPath: "/old/f"),
+                            isDirectory: false, classification: Classification(group: .appCaches, safety: .safe))
+        folder.children = [file]; file.parent = folder
+        let root = ScanNode(name: "Macintosh HD", path: "/", url: URL(fileURLWithPath: "/"),
+                            isDirectory: true, classification: .unclassified)
+        root.children = [folder]; folder.parent = root
+        let model = AppModel()
+        model.root = root
+        model.focus = root
+        model.isGone = { $0.path.hasPrefix("/old") }
+
+        model.zoom(into: folder)
+        XCTAssertTrue(model.focus === root)
+        XCTAssertEqual(model.missingItemName, "old")
+
+        model.missingItemName = nil
+        model.setSelected(file, true)
+        model.moveSelectionToTrash()
+        XCTAssertEqual(model.missingItemName, "f")
+        XCTAssertTrue(root.children.first === folder, "nothing is removed from the scan")
+    }
+}
+
+final class UpdateCheckTests: XCTestCase {
+    private func release(_ v: String, build: Int? = nil) -> ReleaseInfo {
+        ReleaseInfo(version: v, build: build, url: URL(string: "https://dutydesk.pro/")!, notes: nil)
+    }
+
+    func testComparesVersionsPartByPart() {
+        XCTAssertTrue(UpdateChecker.isNewer(release("0.10.0"), thanVersion: "0.9.3", build: 9))
+        XCTAssertTrue(UpdateChecker.isNewer(release("1.0"), thanVersion: "0.9.9", build: 1))
+        XCTAssertFalse(UpdateChecker.isNewer(release("0.2.0"), thanVersion: "0.2", build: 2))
+        XCTAssertFalse(UpdateChecker.isNewer(release("0.1.9"), thanVersion: "0.2.0", build: 1))
+        XCTAssertTrue(UpdateChecker.isNewer(release("0.2.0", build: 3), thanVersion: "0.2.0", build: 2))
+        XCTAssertFalse(UpdateChecker.isNewer(release("9.9.9"), thanVersion: "dev", build: 0))
+    }
+
+    func testReadsTheWebsiteFeed() throws {
+        let json = #"{"version":"0.2.0","build":2,"url":"https://dutydesk.pro/warren","notes":"First public version."}"#
+        let info = try JSONDecoder().decode(ReleaseInfo.self, from: Data(json.utf8))
+        XCTAssertEqual(info.version, "0.2.0")
+        XCTAssertEqual(info.url.absoluteString, "https://dutydesk.pro/warren")
     }
 }

@@ -12,7 +12,7 @@ enum TerminalCommand {
 
         var errorDescription: String? {
             switch self {
-            case .terminalNotFound: "Terminal couldn't be found on this Mac."
+            case .terminalNotFound: String(localized: "Terminal couldn't be found on this Mac.")
             }
         }
     }
@@ -32,12 +32,24 @@ enum TerminalCommand {
         code=$?
         echo
         if [ $code -eq 0 ]; then
-          echo "Done. Rescan in Warren to see the space you got back."
+          echo \(quoted(String(localized: "Done. Rescan in Warren to see the space you got back.")))
         else
-          echo "The command ended with status $code."
+          echo \(statusLine)
         fi
-        echo "You can close this window."
+        echo \(quoted(String(localized: "You can close this window.")))
         """
+    }
+
+    /// "The command ended with status N." with N filled in by the shell from $code.
+    private static var statusLine: String {
+        let marker = "\u{1}"
+        let text = String(localized: "The command ended with status \(marker).")
+        return text.components(separatedBy: marker).map(quoted).joined(separator: "\"$code\"")
+    }
+
+    /// Single-quotes text for the shell, so a translation can't run anything.
+    static func quoted(_ text: String) -> String {
+        "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     /// Writes the script to a temporary file and opens it in Terminal.

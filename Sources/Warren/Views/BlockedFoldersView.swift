@@ -14,13 +14,13 @@ struct BlockedFoldersView: View {
                 }
                 if !model.unreadable.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(model.unreadable.count.formatted()) folders couldn't be read")
+                        Text("\(model.unreadable.count) folders couldn't be read")
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(Theme.text)
                         Text("macOS didn't let Warren look inside them, so their size isn't in any total.")
                             .foregroundStyle(Theme.secondaryText)
                         if model.unreadable.count >= Scanner.maxUnreadableListed {
-                            Text("Only the first \(Scanner.maxUnreadableListed.formatted()) are listed.")
+                            Text("Only the first \(Scanner.maxUnreadableListed) are listed.")
                                 .font(.caption)
                                 .foregroundStyle(Theme.secondaryText)
                         }
@@ -76,7 +76,7 @@ private struct NotVisibleCard: View {
         .card()
     }
 
-    private func bullet(_ text: String) -> some View {
+    private func bullet(_ text: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text("•").foregroundStyle(Theme.secondaryText)
             Text(text)
@@ -107,7 +107,7 @@ private struct BlockedSectionCard: View {
                     .font(.headline)
                     .foregroundStyle(Theme.text)
                 Spacer()
-                Text("\(section.paths.count.formatted()) \(section.paths.count == 1 ? "folder" : "folders")")
+                Text("\(section.paths.count) folders")
                     .monospacedDigit()
                     .foregroundStyle(Theme.secondaryText)
             }

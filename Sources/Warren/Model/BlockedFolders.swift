@@ -15,10 +15,10 @@ enum BlockedReason: Int, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .privacy: "Needs Full Disk Access"
-        case .protectedInHome: "Protected by macOS"
-        case .otherAccounts: "Other accounts on this Mac"
-        case .system: "macOS system folders"
+        case .privacy: String(localized: "Needs Full Disk Access")
+        case .protectedInHome: String(localized: "Protected by macOS")
+        case .otherAccounts: String(localized: "Other accounts on this Mac")
+        case .system: String(localized: "macOS system folders")
         }
     }
 
@@ -34,13 +34,13 @@ enum BlockedReason: Int, CaseIterable, Identifiable, Sendable {
     var explanation: String {
         switch self {
         case .privacy:
-            "macOS hides these from apps until you turn on Full Disk Access for Warren."
+            String(localized: "macOS hides these from apps until you turn on Full Disk Access for Warren.")
         case .protectedInHome:
-            "macOS keeps these to itself even with Full Disk Access. Nothing to do."
+            String(localized: "macOS keeps these to itself even with Full Disk Access. Nothing to do.")
         case .otherAccounts:
-            "Each account's files are private. Sign in as that user to see how much space they use."
+            String(localized: "Each account's files are private. Sign in as that user to see how much space they use.")
         case .system:
-            "Only macOS can read these: caches, logs, databases and temporary files it manages itself. Nothing to do."
+            String(localized: "Only macOS can read these: caches, logs, databases and temporary files it manages itself. Nothing to do.")
         }
     }
 }

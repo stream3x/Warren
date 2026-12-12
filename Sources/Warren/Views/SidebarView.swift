@@ -21,13 +21,13 @@ struct SidebarView: View {
             if !model.unreadable.isEmpty || !model.hasFullDiskAccess {
                 Section("Not scanned") {
                     if !model.unreadable.isEmpty {
-                        SidebarRow(title: "\(model.unreadable.count.formatted()) folders blocked",
+                        SidebarRow(title: String(localized: "\(model.unreadable.count) folders blocked"),
                                    symbol: "lock", color: Theme.yellow)
                             .help("Show which folders the scan couldn't read, and why")
                             .tag(SidebarItem.blocked)
                     }
                     if model.root != nil, model.unaccountedBytes > 0 {
-                        SidebarRow(title: "\(model.unaccountedBytes.formattedBytes) not visible to scan",
+                        SidebarRow(title: String(localized: "\(model.unaccountedBytes.formattedBytes) not visible to scan"),
                                    symbol: "eye.slash", color: Theme.secondaryText)
                             .help("Show why some used space isn't in the scan")
                             .tag(SidebarItem.notVisible)
@@ -50,12 +50,12 @@ struct SidebarView: View {
             title: item.title,
             symbol: item.symbol,
             color: iconColor(item),
-            value: unreadable ? "not readable" : (total > 0 ? total.formattedBytes : nil),
+            value: unreadable ? String(localized: "not readable") : (total > 0 ? total.formattedBytes : nil),
             // Share of everything scanned; Everything itself needs no bar.
             share: scanned && item != .all ? Double(total) / Double(max(1, model.totals[.all] ?? 0)) : nil
         )
         .opacity(isEmpty && !unreadable ? 0.45 : 1)
-        .help(unreadable ? "Other accounts' folders are private, so their size can't be measured."
+        .help(unreadable ? String(localized: "Other accounts' folders are private, so their size can't be measured.")
                          : item.title)
         // The list's selection value is SidebarItem, so the tag must be one too:
         // an Optional tag never matches and the row can't be selected.
@@ -64,7 +64,7 @@ struct SidebarView: View {
 
     private func iconColor(_ item: SidebarItem) -> Color {
         switch item {
-        case .all: Theme.cream
+        case .all: Theme.text
         case .largeFiles: Theme.orange
         case .oldFiles: Theme.tan
         case .group(let group): group.color
@@ -124,7 +124,7 @@ private struct ShareBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.cream.opacity(0.07))
+                Capsule().fill(Theme.text.opacity(0.07))
                 if fraction > 0 {
                     // At least a dot, so a tiny group still shows it has something.
                     Capsule()

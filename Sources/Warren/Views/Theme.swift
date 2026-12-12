@@ -49,19 +49,100 @@ enum Theme {
     static let orange = orangeRGB.color
     static let tan = tanRGB.color
 
-    // Surfaces, from darkest to lightest.
-    static let sidebar = navyRGB.mixed(with: RGB(0x000000), 0.25).color
-    static let background = navy
-    static let panel = navyRGB.mixed(with: creamRGB, 0.05).color
-    static let card = navyRGB.mixed(with: creamRGB, 0.09).color
-    static let separator = creamRGB.color.opacity(0.10)
+    // Theme-dependent colors: surfaces, text and the accent come from the current palette.
+    static var sidebar: Color { current.sidebar.color }
+    static var background: Color { current.background.color }
+    static var panel: Color { current.panel.color }
+    static var card: Color { current.card.color }
+    static var toolbar: Color { current.toolbar.color }
+    static var codeBackground: Color { current.codeBackground.color }
+    static var separator: Color { current.text.color.opacity(0.10) }
 
-    // Text.
-    static let text = cream
-    static let secondaryText = cream.opacity(0.62)
+    static var text: Color { current.text.color }
+    static var secondaryText: Color { current.text.color.opacity(0.62) }
 
-    static let accent = teal
+    static var accent: Color { current.accent.color }
     static let danger = coral
+
+    /// The palette in use. Set by the window's root view from the person's theme choice.
+    nonisolated(unsafe) static var current = Palette.warren
+}
+
+/// One theme's colors.
+struct Palette: Equatable {
+    let id: String
+    let colorScheme: ColorScheme
+    let sidebar: RGB
+    let background: RGB
+    let panel: RGB
+    let card: RGB
+    let toolbar: RGB
+    let codeBackground: RGB
+    let text: RGB
+    let accent: RGB
+
+    /// Navy and cream from the app icon.
+    static let warren = Palette(
+        id: "warren", colorScheme: .dark,
+        sidebar: Theme.navyRGB.mixed(with: RGB(0x000000), 0.25),
+        background: Theme.navyRGB,
+        panel: Theme.navyRGB.mixed(with: Theme.creamRGB, 0.05),
+        card: Theme.navyRGB.mixed(with: Theme.creamRGB, 0.09),
+        toolbar: Theme.navyRGB,
+        codeBackground: Theme.navyRGB.mixed(with: RGB(0x000000), 0.35),
+        text: Theme.creamRGB,
+        accent: Theme.tealRGB)
+
+    /// Neutral graphite, like macOS dark mode, with the icon's accent colors.
+    static let midnight = Palette(
+        id: "midnight", colorScheme: .dark,
+        sidebar: RGB(0x161618),
+        background: RGB(0x1E1E20),
+        panel: RGB(0x242427),
+        card: RGB(0x2D2D31),
+        toolbar: RGB(0x1E1E20),
+        codeBackground: RGB(0x111113),
+        text: RGB(0xF2F2F5),
+        accent: Theme.tealRGB)
+
+    /// Cream from the icon with navy text, for daytime.
+    static let light = Palette(
+        id: "light", colorScheme: .light,
+        sidebar: RGB(0xF2E6D2),
+        background: RGB(0xFFF9F0),
+        panel: RGB(0xFBF1E2),
+        card: RGB(0xFFFFFF),
+        toolbar: RGB(0xF2E6D2),
+        codeBackground: RGB(0xF2E6D2),
+        text: Theme.navyRGB,
+        // The icon's teal is too pale for text on cream; this one keeps 4.5:1.
+        accent: RGB(0x0A7F70))
+}
+
+/// The theme picked in Settings › Appearance.
+enum AppTheme: String, CaseIterable, Identifiable {
+    case system, warren, midnight, light
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: String(localized: "Match System")
+        case .warren: String(localized: "Warren", comment: "Theme name")
+        case .midnight: String(localized: "Midnight", comment: "Theme name")
+        case .light: String(localized: "Light", comment: "Theme name")
+        }
+    }
+
+    /// The palette to use, given whether macOS is in light or dark mode.
+    func palette(systemScheme: ColorScheme) -> Palette {
+        switch self {
+        case .system: systemScheme == .light ? .light : .warren
+        case .warren: .warren
+        case .midnight: .midnight
+        case .light: .light
+        }
+    }
 }
 
 extension Safety {

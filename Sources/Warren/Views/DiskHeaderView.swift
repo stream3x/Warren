@@ -14,26 +14,17 @@ struct DiskHeaderView: View {
                         stat("Purgeable", volume.purgeable.formattedBytes)
                     }
                     Spacer()
-                    if let scannedAt = model.scannedAt {
-                        let time = scannedAt.formatted(date: .omitted, time: .shortened)
-                        // In a narrow window drop the word rather than truncate the time.
-                        ViewThatFits {
-                            Text("Scanned \(time)")
-                            Text(time)
-                        }
-                        .font(.caption)
-                        .lineLimit(1)
-                        .foregroundStyle(Theme.secondaryText)
-                        .help("Scanned \(time)")
-                    }
                 }
                 UsageBar(used: volume.used, total: volume.total)
                     .frame(height: 8)
             }
+            if model.isShowingSavedScan, !model.isScanning, let scannedAt = model.scannedAt {
+                SavedScanBanner(date: scannedAt)
+            }
             if model.isScanning {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("\(model.progress.files.formatted()) files · \(model.progress.bytes.formattedBytes)")
+                    Text("\(model.progress.files) files · \(model.progress.bytes.formattedBytes)")
                         .monospacedDigit()
                     Text(model.progress.currentPath)
                         .lineLimit(1)
@@ -45,7 +36,7 @@ struct DiskHeaderView: View {
         }
     }
 
-    private func stat(_ label: String, _ value: String) -> some View {
+    private func stat(_ label: LocalizedStringKey, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(Theme.secondaryText)
                 .lineLimit(1)
@@ -65,11 +56,33 @@ private struct UsageBar: View {
         GeometryReader { geo in
             let fraction = total > 0 ? min(1, Double(used) / Double(total)) : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.cream.opacity(0.10))
+                Capsule().fill(Theme.text.opacity(0.10))
                 Capsule()
                     .fill(fraction > 0.9 ? Theme.danger : Theme.accent)
                     .frame(width: geo.size.width * fraction)
             }
         }
+    }
+}
+
+/// Says the numbers come from an earlier scan, so things may have changed since.
+private struct SavedScanBanner: View {
+    @Environment(AppModel.self) private var model
+    let date: Date
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "clock.arrow.circlepath").foregroundStyle(Theme.accent)
+            Text("Showing a saved scan from \(date.formatted(date: .abbreviated, time: .shortened)). Files may have changed since.")
+                .lineLimit(2)
+                .foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            Button("Rescan") { model.startScan() }
+                .controlSize(.small)
+        }
+        .font(.callout)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
     }
 }

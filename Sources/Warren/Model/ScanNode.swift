@@ -9,6 +9,15 @@ enum Safety: String, Sendable, CaseIterable {
     /// Remove only through the owning app or command (Docker, simulators, games, system).
     case managed = "Managed"
 
+    /// The label shown on screen; the raw value is a stable identifier.
+    var title: String {
+        switch self {
+        case .safe: String(localized: "Safe", comment: "Safety level")
+        case .review: String(localized: "Review", comment: "Safety level")
+        case .managed: String(localized: "Managed", comment: "Safety level")
+        }
+    }
+
     /// For sorting: Safe first, then Review, then Managed.
     var sortRank: Int {
         switch self {
@@ -20,9 +29,9 @@ enum Safety: String, Sendable, CaseIterable {
 
     var explanation: String {
         switch self {
-        case .safe: "Re-created automatically when needed."
-        case .review: "May be your data. Check before removing."
-        case .managed: "Remove it through the app or tool that owns it."
+        case .safe: String(localized: "Re-created automatically when needed.")
+        case .review: String(localized: "May be your data. Check before removing.")
+        case .managed: String(localized: "Remove it through the app or tool that owns it.")
         }
     }
 }
@@ -42,6 +51,25 @@ enum CleanupGroup: String, CaseIterable, Identifiable, Sendable, Hashable {
     case otherUsers = "Other users"
     case system = "System"
     case other = "Other files"
+
+    /// The name shown on screen; the raw value is a stable identifier.
+    var title: String {
+        switch self {
+        case .applications: String(localized: "Applications", comment: "Group of files")
+        case .appData: String(localized: "Application data", comment: "Group of files")
+        case .appCaches: String(localized: "App caches", comment: "Group of files")
+        case .developerCaches: String(localized: "Developer caches", comment: "Group of files")
+        case .buildOutput: String(localized: "Project build output", comment: "Group of files")
+        case .xcode: String(localized: "Xcode & simulators", comment: "Group of files")
+        case .docker: String(localized: "Docker and VMs", comment: "Group of files")
+        case .downloads: String(localized: "Downloads", comment: "Group of files")
+        case .media: String(localized: "Media", comment: "Group of files")
+        case .trash: String(localized: "Trash", comment: "Group of files")
+        case .otherUsers: String(localized: "Other users", comment: "Group of files")
+        case .system: String(localized: "System", comment: "Group of files")
+        case .other: String(localized: "Other files", comment: "Group of files")
+        }
+    }
 
     var id: String { rawValue }
 
@@ -64,12 +92,31 @@ enum CleanupGroup: String, CaseIterable, Identifiable, Sendable, Hashable {
     }
 
     /// Shown for Managed items instead of a delete button.
+    /// The cleanup command for groups that have one, shown with Copy and Run in Terminal.
+    /// Not translated: it's typed into a shell.
+    var managedCommand: String? {
+        switch self {
+        case .docker: "docker system prune -a"
+        case .xcode: "xcrun simctl delete unavailable"
+        default: nil
+        }
+    }
+
+    /// What else to do, shown under the command.
+    var managedAlternative: String? {
+        switch self {
+        case .docker: String(localized: "Or use Docker Desktop's cleanup. Volumes are kept.")
+        case .xcode: String(localized: "Or delete simulators in Xcode › Devices.")
+        default: managedHint
+        }
+    }
+
     var managedHint: String? {
         switch self {
-        case .docker: "Run `docker system prune -a`, or use Docker Desktop's cleanup. Volumes are kept."
-        case .xcode: "Run `xcrun simctl delete unavailable`, or delete simulators in Xcode › Devices."
-        case .appData: "Uninstall the game or app from its own launcher."
-        case .system: "Managed by macOS."
+        case .docker: String(localized: "Run `docker system prune -a`, or use Docker Desktop's cleanup. Volumes are kept.")
+        case .xcode: String(localized: "Run `xcrun simctl delete unavailable`, or delete simulators in Xcode › Devices.")
+        case .appData: String(localized: "Uninstall the game or app from its own launcher.")
+        case .system: String(localized: "Managed by macOS.")
         default: nil
         }
     }
