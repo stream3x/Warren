@@ -274,3 +274,6 @@
 "“%@” was moved or deleted since the scan. Rescan your system to see what's there now." = "“%@” 항목이 검사 이후 이동되었거나 삭제되었습니다. 시스템을 다시 검사하여 현재 상태를 확인하세요.";
 "•" = "•";
 "…" = "…";
+"Move with Finder…" = "Finder로 이동…";
+"Waiting for Finder…" = "Finder를 기다리는 중…";
+"Finder asks for an administrator password, then moves them to the Trash" = "Finder가 관리자 암호를 요청한 다음 휴지통으로 이동합니다";

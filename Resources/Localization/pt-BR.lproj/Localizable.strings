@@ -274,3 +274,6 @@
 "“%@” was moved or deleted since the scan. Rescan your system to see what's there now." = "“%@” foi movido ou apagado após a verificação. Verifique o sistema novamente para ver o que há agora.";
 "•" = "•";
 "…" = "…";
+"Move with Finder…" = "Mover com o Finder…";
+"Waiting for Finder…" = "Aguardando o Finder…";
+"Finder asks for an administrator password, then moves them to the Trash" = "O Finder pede uma senha de administrador e depois os move para o Lixo";

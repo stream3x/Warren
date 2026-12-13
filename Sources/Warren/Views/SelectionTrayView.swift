@@ -23,6 +23,13 @@ struct SelectionTrayView: View {
                         Label(message, systemImage: "checkmark.circle")
                             .foregroundStyle(.secondary)
                         Spacer()
+                        if !model.lockedItems.isEmpty {
+                            Button(model.isMovingWithFinder ? "Waiting for Finder…" : "Move with Finder…") {
+                                model.moveLockedItemsWithFinder()
+                            }
+                            .disabled(model.isMovingWithFinder)
+                            .help("Finder asks for an administrator password, then moves them to the Trash")
+                        }
                         Button("Dismiss") { model.statusMessage = nil }
                     } else {
                         Text("\(items.count) selected")

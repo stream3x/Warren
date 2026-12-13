@@ -114,6 +114,22 @@
 			<string>%1$lld itens estão marcados como Revisar e podem ser dados seus.</string>
 		</dict>
 	</dict>
+	<key>%lld items belong to the system, so macOS needs an administrator password to move them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld item pertence ao sistema, então o macOS pede uma senha de administrador para movê-lo.</string>
+			<key>other</key>
+			<string>%1$lld itens pertencem ao sistema, então o macOS pede uma senha de administrador para movê-los.</string>
+		</dict>
+	</dict>
 	<key>%lld items under 1 MB hidden (%@ in all)</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

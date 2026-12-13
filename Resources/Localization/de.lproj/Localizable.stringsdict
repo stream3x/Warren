@@ -114,6 +114,22 @@
 			<string>%1$lld Objekte sind mit „Prüfen“ markiert und könnten deine eigenen Daten enthalten.</string>
 		</dict>
 	</dict>
+	<key>%lld items belong to the system, so macOS needs an administrator password to move them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Objekt gehört dem System, daher verlangt macOS zum Bewegen ein Administratorpasswort.</string>
+			<key>other</key>
+			<string>%1$lld Objekte gehören dem System, daher verlangt macOS zum Bewegen ein Administratorpasswort.</string>
+		</dict>
+	</dict>
 	<key>%lld items under 1 MB hidden (%@ in all)</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

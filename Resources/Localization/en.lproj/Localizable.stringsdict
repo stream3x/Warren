@@ -114,6 +114,22 @@
 			<string>%1$lld items are marked Review and may be your own data.</string>
 		</dict>
 	</dict>
+	<key>%lld items belong to the system, so macOS needs an administrator password to move them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld item belongs to the system, so macOS needs an administrator password to move it.</string>
+			<key>other</key>
+			<string>%1$lld items belong to the system, so macOS needs an administrator password to move them.</string>
+		</dict>
+	</dict>
 	<key>%lld items under 1 MB hidden (%@ in all)</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

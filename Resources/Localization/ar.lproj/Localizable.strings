@@ -274,3 +274,6 @@
 "“%@” was moved or deleted since the scan. Rescan your system to see what's there now." = "تم نقل «%@» أو حذفه منذ الفحص. أعد فحص نظامك لترى ما هو موجود الآن.";
 "•" = "•";
 "…" = "…";
+"Move with Finder…" = "نقل باستخدام Finder…";
+"Waiting for Finder…" = "بانتظار Finder…";
+"Finder asks for an administrator password, then moves them to the Trash" = "سيطلب Finder كلمة سر المسؤول ثم ينقلها إلى سلة المهملات";

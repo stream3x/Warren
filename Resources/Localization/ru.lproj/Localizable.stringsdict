@@ -142,6 +142,26 @@
 			<string>%1$lld объекта помечены как «Проверить» и могут содержать ваши данные.</string>
 		</dict>
 	</dict>
+	<key>%lld items belong to the system, so macOS needs an administrator password to move them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld объекта принадлежат системе, поэтому для перемещения macOS запросит пароль администратора.</string>
+			<key>many</key>
+			<string>%1$lld объектов принадлежат системе, поэтому для перемещения macOS запросит пароль администратора.</string>
+			<key>one</key>
+			<string>%1$lld объект принадлежит системе, поэтому для перемещения macOS запросит пароль администратора.</string>
+			<key>other</key>
+			<string>%1$lld объекта принадлежат системе, поэтому для перемещения macOS запросит пароль администратора.</string>
+		</dict>
+	</dict>
 	<key>%lld items under 1 MB hidden (%@ in all)</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

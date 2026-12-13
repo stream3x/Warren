@@ -128,6 +128,24 @@
 			<string>%1$lld פריטים מסומנים “לבדיקה” ועשויים להיות מהנתונים שלך.</string>
 		</dict>
 	</dict>
+	<key>%lld items belong to the system, so macOS needs an administrator password to move them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>פריט אחד שייך למערכת, ולכן macOS דורש סיסמת מנהל כדי להעביר אותו.</string>
+			<key>other</key>
+			<string>%1$lld פריטים שייכים למערכת, ולכן macOS דורש סיסמת מנהל כדי להעביר אותם.</string>
+			<key>two</key>
+			<string>%1$lld פריטים שייכים למערכת, ולכן macOS דורש סיסמת מנהל כדי להעביר אותם.</string>
+		</dict>
+	</dict>
 	<key>%lld items under 1 MB hidden (%@ in all)</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

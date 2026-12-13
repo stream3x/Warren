@@ -145,6 +145,7 @@ final class AppModel {
         guard !isScanning else { return }
         isScanning = true
         statusMessage = nil
+        lockedItems = []
         progress = ScanProgress()
         selection = [:]
         refreshPermissions()
@@ -634,6 +635,7 @@ final class AppModel {
         guard selectionStillExists() else { return }
         let before = volume?.available ?? 0
         var moved = 0
+        var locked: [ScanNode] = []
         var failures: [String] = []
 
         for node in effectiveSelection {
@@ -642,26 +644,91 @@ final class AppModel {
                 node.removeFromParent()
                 moved += 1
             } catch {
-                failures.append(node.name)
+                // Items owned by the system (root), e.g. what some installers put in
+                // /Applications, need an administrator password. Finder can ask for it.
+                if Self.needsAdministrator(error) { locked.append(node) } else { failures.append(node.name) }
             }
         }
 
         selection = [:]
+        lockedItems = locked
+        finishTrashing(moved: moved, before: before, failures: failures)
+    }
+
+    /// Items the last Move to Trash couldn't move without an administrator password.
+    private(set) var lockedItems: [ScanNode] = []
+    private(set) var isMovingWithFinder = false
+
+    /// Asks Finder to move `lockedItems` to the Trash. Finder asks for an administrator
+    /// password, as it would if they were dragged to the Trash.
+    func moveLockedItemsWithFinder() {
+        let items = lockedItems
+        guard !items.isEmpty, !isMovingWithFinder else { return }
+        isMovingWithFinder = true
+        let before = volume?.available ?? 0
+        let paths = items.map(\.url.path)
+        Task.detached(priority: .userInitiated) {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            // Paths go in as arguments, never into the script text.
+            process.arguments = [
+                "-e", "on run argv",
+                "-e", "set targets to {}",
+                "-e", "repeat with p in argv",
+                "-e", "set end of targets to (POSIX file (p as text))",
+                "-e", "end repeat",
+                "-e", "tell application \"Finder\" to delete targets",
+                "-e", "end run",
+            ] + paths
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try? process.run()
+            process.waitUntilExit()
+            await MainActor.run {
+                self.isMovingWithFinder = false
+                // Whatever is gone now was moved; the rest stays (password cancelled, or denied).
+                var moved = 0
+                var left: [ScanNode] = []
+                for node in items {
+                    if Self.isMissing(node.url) { node.removeFromParent(); moved += 1 } else { left.append(node) }
+                }
+                self.lockedItems = left
+                self.finishTrashing(moved: moved, before: before, failures: [])
+            }
+        }
+    }
+
+    private func finishTrashing(moved: Int, before: Int64, failures: [String]) {
         volume = VolumeInfo.current()
-        if let focus, focus !== root, focus.ancestors.last !== root { self.focus = root }
-        pruneHistory()
-        recomputeTotals()
-        let freed = max(0, (volume?.available ?? 0) - before)
-        var parts = [String(localized: "Moved \(moved) items to the Trash.")]
-        if freed > 0 { parts.append(String(localized: "\(freed.formattedBytes) freed now.")) }
-        parts.append(String(localized: "Empty the Trash to free the rest."))
+        if moved > 0 {
+            if let focus, focus !== root, focus.ancestors.last !== root { self.focus = root }
+            pruneHistory()
+            recomputeTotals()
+            saveCurrentScan()
+        }
+        var parts: [String] = []
+        if moved > 0 {
+            parts.append(String(localized: "Moved \(moved) items to the Trash."))
+            let freed = max(0, (volume?.available ?? 0) - before)
+            if freed > 0 { parts.append(String(localized: "\(freed.formattedBytes) freed now.")) }
+            parts.append(String(localized: "Empty the Trash to free the rest."))
+        }
+        if !lockedItems.isEmpty {
+            parts.append(String(localized: "\(lockedItems.count) items belong to the system, so macOS needs an administrator password to move them."))
+        }
         if !failures.isEmpty {
             let names = failures.prefix(3).formatted(.list(type: .and))
             parts.append(String(localized: "Couldn't move: \(names)."))
         }
-        let message = parts.joined(separator: " ")
-        if moved > 0 { saveCurrentScan() }
-        statusMessage = message
+        statusMessage = parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    /// A permission error: the item or its folder belongs to another user (usually root).
+    nonisolated static func needsAdministrator(_ error: Error) -> Bool {
+        let error = error as NSError
+        if error.domain == NSCocoaErrorDomain, error.code == NSFileWriteNoPermissionError { return true }
+        let posix = (error.userInfo[NSUnderlyingErrorKey] as? NSError) ?? error
+        return posix.domain == NSPOSIXErrorDomain && (posix.code == Int(EACCES) || posix.code == Int(EPERM))
     }
 
     func revealInFinder(_ node: ScanNode) {

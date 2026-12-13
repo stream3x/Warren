@@ -274,3 +274,6 @@
 "“%@” was moved or deleted since the scan. Rescan your system to see what's there now." = "“%@”在扫描后已被移动或删除。请重新扫描系统以查看当前内容。";
 "•" = "•";
 "…" = "…";
+"Move with Finder…" = "用“访达”移动…";
+"Waiting for Finder…" = "正在等待“访达”…";
+"Finder asks for an administrator password, then moves them to the Trash" = "“访达”会要求输入管理员密码，然后将它们移到废纸篓";

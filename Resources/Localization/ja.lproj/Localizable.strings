@@ -274,3 +274,6 @@
 "“%@” was moved or deleted since the scan. Rescan your system to see what's there now." = "「%@」はスキャン後に移動または削除されました。システムを再スキャンして現在の状態を確認してください。";
 "•" = "•";
 "…" = "…";
+"Move with Finder…" = "Finderで移動…";
+"Waiting for Finder…" = "Finderを待っています…";
+"Finder asks for an administrator password, then moves them to the Trash" = "Finderが管理者パスワードを求めてから、ゴミ箱に移動します";

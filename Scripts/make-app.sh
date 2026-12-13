@@ -41,6 +41,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSHumanReadableCopyright</key><string>© DutyDesk · dutydesk.pro</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSAppleEventsUsageDescription</key><string>Warren asks Finder to move items that belong to the system to the Trash. Finder asks for an administrator password first.</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key>
     <array>
@@ -60,7 +61,7 @@ if [[ -z "${SIGN_IDENTITY:-}" && -f Scripts/signing.local ]]; then
     source Scripts/signing.local
 fi
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
-    codesign --force --options runtime --sign "$SIGN_IDENTITY" "$APP"
+    codesign --force --options runtime --entitlements Scripts/Warren.entitlements --sign "$SIGN_IDENTITY" "$APP"
 else
     echo "warning: no SIGN_IDENTITY set; signing ad-hoc, so macOS will ask for permissions again after each build" >&2
     codesign --force --sign - "$APP"

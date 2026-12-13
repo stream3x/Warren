@@ -24,7 +24,7 @@ ZIP="build/DutyDesk-Warren.zip"
 
 # Developer ID signature with the hardened runtime and a secure timestamp: both are
 # required for notarization.
-codesign --force --deep --options runtime --timestamp --sign "$DEVELOPER_ID" "$APP"
+codesign --force --deep --options runtime --timestamp --entitlements Scripts/Warren.entitlements --sign "$DEVELOPER_ID" "$APP"
 codesign --verify --deep --strict "$APP"
 
 # Notarize: Apple checks the app and, if it passes, issues a ticket.

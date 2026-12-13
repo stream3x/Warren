@@ -274,3 +274,6 @@
 "“%@” was moved or deleted since the scan. Rescan your system to see what's there now." = "“%@” הועבר או נמחק מאז הסריקה. סרוק את המערכת מחדש כדי לראות מה יש שם עכשיו.";
 "•" = "•";
 "…" = "…";
+"Move with Finder…" = "העברה באמצעות Finder…";
+"Waiting for Finder…" = "ממתין ל-Finder…";
+"Finder asks for an administrator password, then moves them to the Trash" = "Finder יבקש סיסמת מנהל ואז יעביר אותם לפח";

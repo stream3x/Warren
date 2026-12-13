@@ -170,6 +170,30 @@
 			<string>يوجد %1$lld عنصر بوسم «مراجعة»، وقد تكون من بياناتك الخاصة.</string>
 		</dict>
 	</dict>
+	<key>%lld items belong to the system, so macOS needs an administrator password to move them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%1$lld عناصر تابعة للنظام، لذا يطلب macOS كلمة سر المسؤول لنقلها.</string>
+			<key>many</key>
+			<string>%1$lld عنصرًا تابعًا للنظام، لذا يطلب macOS كلمة سر المسؤول لنقلها.</string>
+			<key>one</key>
+			<string>عنصر واحد تابع للنظام، لذا يطلب macOS كلمة سر المسؤول لنقله.</string>
+			<key>other</key>
+			<string>%1$lld عنصر تابع للنظام، لذا يطلب macOS كلمة سر المسؤول لنقلها.</string>
+			<key>two</key>
+			<string>عنصران تابعان للنظام، لذا يطلب macOS كلمة سر المسؤول لنقلهما.</string>
+			<key>zero</key>
+			<string>لا توجد عناصر تابعة للنظام.</string>
+		</dict>
+	</dict>
 	<key>%lld items under 1 MB hidden (%@ in all)</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -622,3 +622,14 @@ final class ZoomClickTests: XCTestCase {
         XCTAssertFalse(model.animatesNextZoom)
     }
 }
+
+final class TrashPermissionTests: XCTestCase {
+    func testPermissionErrorsNeedAnAdministrator() {
+        // What FileManager.trashItem throws for a file owned by root.
+        let noPermission = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError,
+                                   userInfo: [NSUnderlyingErrorKey: NSError(domain: NSOSStatusErrorDomain, code: -5000)])
+        XCTAssertTrue(AppModel.needsAdministrator(noPermission))
+        XCTAssertTrue(AppModel.needsAdministrator(NSError(domain: NSPOSIXErrorDomain, code: Int(EACCES))))
+        XCTAssertFalse(AppModel.needsAdministrator(NSError(domain: NSCocoaErrorDomain, code: NSFileNoSuchFileError)))
+    }
+}
