@@ -10,8 +10,8 @@ APP="build/DutyDesk Warren.app"
 rm -rf build/Warren.app   # the name used before the rename
 
 # The version shown in About and compared by the update check. Bump both for each release.
-VERSION="0.2.0"
-BUILD="2"
+VERSION="0.2.1"
+BUILD="3"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
