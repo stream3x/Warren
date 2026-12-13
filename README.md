@@ -2,6 +2,23 @@
 
 A macOS app from [DutyDesk](https://dutydesk.pro/) that scans the whole startup disk, groups what it finds (developer caches, build output, app data, Docker, Xcode, downloads, media, other users…), labels each item **Safe**, **Review** or **Managed**, and moves what you select to the Trash.
 
+![DutyDesk Warren showing developer caches: a map of the folders, a list with Safe labels, and suggestions of what can be removed](docs/screenshots/warren-en.png)
+
+**[Download the latest version](https://github.com/stream3x/Warren/releases/latest/download/DutyDesk-Warren.zip)** (Apple silicon, macOS 15 or later; the first time, right-click the app and choose Open) · [dutydesk.pro/warren](https://dutydesk.pro/warren)
+
+<details>
+<summary>In other languages</summary>
+
+| Hebrew | Arabic |
+| --- | --- |
+| ![DutyDesk Warren in Hebrew](docs/screenshots/warren-he.png) | ![DutyDesk Warren in Arabic](docs/screenshots/warren-ar.png) |
+
+| Russian | Ukrainian |
+| --- | --- |
+| ![DutyDesk Warren in Russian](docs/screenshots/warren-ru.png) | ![DutyDesk Warren in Ukrainian](docs/screenshots/warren-uk.png) |
+
+</details>
+
 ## Run it
 
 Requires macOS 15+ and Xcode 16+ (Swift 6 toolchain).
