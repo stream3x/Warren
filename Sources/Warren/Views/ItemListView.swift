@@ -158,7 +158,7 @@ struct ItemListView: View {
                 if compact {
                     VStack(alignment: .leading, spacing: 1) {
                         Label(node.name, systemImage: node.isDirectory ? "folder" : "doc")
-                        Text(verbatim: "\(node.group.title) · \(node.path)")
+                        Text(verbatim: "\(node.group.title) · \(node.path.isolatedLeftToRight)")
                             .font(.caption)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -175,7 +175,7 @@ struct ItemListView: View {
 
             if !compact {
                 TableColumn("Location", value: \ScanNode.path) { node in
-                    Text(node.path)
+                    Text(verbatim: node.path.isolatedLeftToRight)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .foregroundStyle(.secondary)

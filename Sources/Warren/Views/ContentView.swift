@@ -34,7 +34,7 @@ struct ContentView: View {
         @Bindable var model = model
         NavigationSplitView {
             SidebarView()
-                .navigationSplitViewColumnWidth(min: 220, ideal: 250)
+                .navigationSplitViewColumnWidth(min: 220, ideal: Self.sidebarWidth)
         } detail: {
             VStack(spacing: 0) {
                 DiskHeaderView()
@@ -220,3 +220,17 @@ struct PermissionsView: View {
         .card()
     }
 }
+
+extension ContentView {
+    /// Wide enough for the longest sidebar label in the app's language, so Russian or German
+    /// labels aren't cut off; English keeps the usual 250 points.
+    static let sidebarWidth: CGFloat = {
+        let titles = [SidebarItem.all, .largeFiles, .oldFiles].map(\.title)
+            + CleanupGroup.allCases.map(\.title)
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let widest = titles.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        // Icon, size column and padding around the label.
+        return min(330, max(250, ceil(widest) + 150))
+    }()
+}
+

@@ -140,7 +140,7 @@ private struct PathRow: View {
     let path: String
 
     var body: some View {
-        Text(path)
+        Text(verbatim: path.isolatedLeftToRight)
             .font(.system(.callout, design: .monospaced))
             .foregroundStyle(Theme.secondaryText)
             .lineLimit(1)

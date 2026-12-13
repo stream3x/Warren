@@ -16,3 +16,9 @@ enum AppInfo {
         Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0
     }
 }
+
+extension String {
+    /// Keeps a file path left to right inside right-to-left text (Hebrew, Arabic), so
+    /// "/Users/admin" doesn't turn into "Users/admin/".
+    var isolatedLeftToRight: String { "\u{2066}" + self + "\u{2069}" }
+}

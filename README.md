@@ -44,7 +44,7 @@ xcrun stapler staple "build/DutyDesk Warren.app"
 
 ## Languages
 
-Warren follows the Mac's language: English, Russian, Ukrainian, Hebrew, German, French, Spanish, Italian, Portuguese (Brazil), Japanese, Korean and Chinese (Simplified). To try one without changing the Mac's settings:
+Warren follows the Mac's language: English, Russian, Ukrainian, Hebrew, German, French, Spanish, Italian, Portuguese (Brazil), Japanese, Korean, Chinese (Simplified) and Arabic. Hebrew and Arabic are laid out right to left. To try one without changing the Mac's settings:
 
 ```bash
 open "build/DutyDesk Warren.app" --args -AppleLanguages "(he)"

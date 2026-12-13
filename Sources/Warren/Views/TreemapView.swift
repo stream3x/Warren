@@ -248,7 +248,7 @@ struct TreemapView: View {
     private var footer: some View {
         if let node = hovered {
             HStack(spacing: 8) {
-                Text(node.path).lineLimit(1).truncationMode(.middle)
+                Text(verbatim: node.path.isolatedLeftToRight).lineLimit(1).truncationMode(.middle)
                 Text(node.size.formattedBytes).monospacedDigit()
                 SafetyBadge(safety: node.safety)
                 Text(node.group.title).foregroundStyle(.secondary)
