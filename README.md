@@ -46,14 +46,13 @@ echo 'SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"' > Scripts/signing.l
 
 You can also set `SIGN_IDENTITY` in the environment. Without either, the script signs ad-hoc and prints a warning.
 
-Copy `build/DutyDesk Warren.app` to `/Applications` on the other Mac, open it, and grant it Full Disk Access when the app asks. The ad-hoc signature works on your own Macs; Gatekeeper will warn on others (right-click › Open the first time). For wider distribution, sign with a Developer ID certificate and notarize:
+Copy `build/DutyDesk Warren.app` to `/Applications` on the other Mac, open it, and grant it Full Disk Access when the app asks. The ad-hoc signature works on your own Macs; Gatekeeper will warn on others (right-click › Open the first time). For wider distribution, sign with a Developer ID certificate and notarize, so it opens on any Mac without a warning:
 
 ```bash
-codesign --force --options runtime --sign "Developer ID Application: YOUR NAME" "build/DutyDesk Warren.app"
-ditto -c -k --keepParent "build/DutyDesk Warren.app" DutyDesk-Warren.zip
-xcrun notarytool submit DutyDesk-Warren.zip --keychain-profile "notary" --wait
-xcrun stapler staple "build/DutyDesk Warren.app"
+./Scripts/release.sh        # creates build/DutyDesk-Warren.zip, signed, notarized and stapled
 ```
+
+It needs a "Developer ID Application" certificate and notarization credentials saved with `xcrun notarytool store-credentials`; the top of `Scripts/release.sh` explains both.
 
 ## App icon
 
