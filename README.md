@@ -4,7 +4,7 @@ A macOS app from [DutyDesk](https://dutydesk.pro/) that scans the whole startup 
 
 ![DutyDesk Warren showing developer caches: a map of the folders, a list with Safe labels, and suggestions of what can be removed](docs/screenshots/warren-en.png)
 
-**[Download the latest version](https://github.com/stream3x/Warren/releases/latest/download/DutyDesk-Warren.zip)** (Apple silicon, macOS 15 or later; the first time, right-click the app and choose Open) · [dutydesk.pro/warren](https://dutydesk.pro/warren)
+**[Download the latest version](https://github.com/stream3x/Warren/releases/latest/download/DutyDesk-Warren.zip)** (0.3.1, Apple silicon, macOS 15 or later; the first time, right-click the app and choose Open) · [dutydesk.pro/warren](https://dutydesk.pro/warren) · [What's new](https://github.com/stream3x/Warren/releases)
 
 <details>
 <summary>In other languages</summary>
@@ -44,7 +44,7 @@ security find-identity -v -p codesigning     # list your identities
 echo 'SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"' > Scripts/signing.local
 ```
 
-You can also set `SIGN_IDENTITY` in the environment. Without either, the script signs ad-hoc and prints a warning.
+You can also set `SIGN_IDENTITY` in the environment. Without either, the script signs ad-hoc and prints a warning. Signed builds use the hardened runtime with `Scripts/Warren.entitlements`, which allows the Apple Events behind Move with Finder….
 
 Copy `build/DutyDesk Warren.app` to `/Applications` on the other Mac, open it, and grant it Full Disk Access when the app asks. The ad-hoc signature works on your own Macs; Gatekeeper will warn on others (right-click › Open the first time). For wider distribution, sign with a Developer ID certificate and notarize, so it opens on any Mac without a warning:
 
@@ -85,6 +85,8 @@ Scripts/localizations.py check
 | Volume totals | `Scanning/VolumeInfo.swift` | Total, used, free and purgeable from macOS; Full Disk Access check. |
 | Treemap | `Treemap/TreemapLayout.swift`, `Views/TreemapView.swift` | Squarified layout, two levels, drawn in a `Canvas`. Click to zoom, ⌘-click to select. |
 | App state | `AppModel.swift` | Scan lifecycle, sidebar lists, selection, Move to Trash. |
+
+**Files that belong to the system.** Some installers leave files owned by root, such as rekordbox's drivers in `/Applications`. Your account can't move those, so Move to Trash leaves them in place and says so. **Move with Finder…** then asks Finder to move them: Finder asks for an administrator password, as it does when you drag such a file to the Trash. The first time, macOS also asks whether Warren may control Finder. Warren never asks for or sees the password.
 
 Space the scan can't see (the sealed system volume, local snapshots, folders macOS blocks) shows in the sidebar as "not visible to scan", computed as used space minus scanned total, so the numbers always add up.
 
