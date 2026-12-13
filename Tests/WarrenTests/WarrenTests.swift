@@ -607,3 +607,18 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertEqual(info.url.absoluteString, "https://dutydesk.pro/warren")
     }
 }
+
+@MainActor
+final class ZoomClickTests: XCTestCase {
+    func testAClickZoomLapsesOnItsOwn() async throws {
+        let model = AppModel()
+        XCTAssertFalse(model.animatesNextZoom, "keyboard and menu navigation don't zoom")
+        model.animatesNextZoom = true
+        XCTAssertTrue(model.animatesNextZoom)
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertFalse(model.animatesNextZoom, "a click that changed nothing can't make a later jump zoom")
+        model.animatesNextZoom = true
+        model.animatesNextZoom = false
+        XCTAssertFalse(model.animatesNextZoom)
+    }
+}

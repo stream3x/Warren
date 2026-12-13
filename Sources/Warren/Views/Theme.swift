@@ -61,8 +61,19 @@ enum Theme {
     static var text: Color { current.text.color }
     static var secondaryText: Color { current.text.color.opacity(0.62) }
 
+    /// Links and the main buttons: the theme's own text tone, not a hue, so the map's
+    /// colors are the only bright color in the window.
     static var accent: Color { current.accent.color }
+    /// Text on a button filled with `accent`.
+    static var onAccent: Color { current.onAccent.color }
+    /// Checkboxes, toggles and other system controls. A muted tone, so their white tick reads.
+    static var controlTint: Color { current.controlTint.color }
     static let danger = coral
+    /// Icons for things with no color of their own (System, Other files…). Tan disappears
+    /// on the Light theme's cream, so there it's a muted navy.
+    static var neutralIcon: Color {
+        current.colorScheme == .light ? current.text.color.opacity(0.55) : tan
+    }
 
     /// The palette in use. Set by the window's root view from the person's theme choice.
     nonisolated(unsafe) static var current = Palette.warren
@@ -80,6 +91,8 @@ struct Palette: Equatable {
     let codeBackground: RGB
     let text: RGB
     let accent: RGB
+    let onAccent: RGB
+    let controlTint: RGB
 
     /// Navy and cream from the app icon.
     static let warren = Palette(
@@ -91,7 +104,9 @@ struct Palette: Equatable {
         toolbar: Theme.navyRGB,
         codeBackground: Theme.navyRGB.mixed(with: RGB(0x000000), 0.35),
         text: Theme.creamRGB,
-        accent: Theme.tealRGB)
+        accent: Theme.creamRGB,
+        onAccent: Theme.navyRGB,
+        controlTint: Theme.navyRGB.mixed(with: Theme.creamRGB, 0.42))
 
     /// Neutral graphite, like macOS dark mode, with the icon's accent colors.
     static let midnight = Palette(
@@ -103,7 +118,9 @@ struct Palette: Equatable {
         toolbar: RGB(0x1E1E20),
         codeBackground: RGB(0x111113),
         text: RGB(0xF2F2F5),
-        accent: Theme.tealRGB)
+        accent: RGB(0xF2F2F5),
+        onAccent: RGB(0x1E1E20),
+        controlTint: RGB(0x8C8C95))
 
     /// Cream from the icon with navy text, for daytime.
     static let light = Palette(
@@ -115,8 +132,9 @@ struct Palette: Equatable {
         toolbar: RGB(0xF2E6D2),
         codeBackground: RGB(0xF2E6D2),
         text: Theme.navyRGB,
-        // The icon's teal is too pale for text on cream; this one keeps 4.5:1.
-        accent: RGB(0x0A7F70))
+        accent: Theme.navyRGB,
+        onAccent: Theme.creamRGB,
+        controlTint: Theme.navyRGB.mixed(with: Theme.creamRGB, 0.25))
 }
 
 /// The theme picked in Settings › Appearance.
@@ -169,9 +187,9 @@ extension CleanupGroup {
         case .downloads: Theme.teal
         case .media: Theme.coral
         case .trash: Theme.coral
-        case .otherUsers: Theme.tan
-        case .system: Theme.tan
-        case .other: Theme.tan
+        case .otherUsers: Theme.neutralIcon
+        case .system: Theme.neutralIcon
+        case .other: Theme.neutralIcon
         }
     }
 }
@@ -188,4 +206,47 @@ struct CardBackground: ViewModifier {
 
 extension View {
     func card() -> some View { modifier(CardBackground()) }
+}
+
+extension View {
+    /// A main action button: filled with the theme's accent, or dimmed once its job is done
+    /// (e.g. "Deselect all safe").
+    func accentButton(dimmed: Bool = false) -> some View {
+        buttonStyle(AccentButtonStyle(dimmed: dimmed))
+    }
+}
+
+/// Draws the fill itself: the system's prominent style darkens light tints such as cream
+/// into a muddy tan.
+struct AccentButtonStyle: ButtonStyle {
+    var dimmed = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        AccentButtonLabel(configuration: configuration, dimmed: dimmed)
+    }
+
+    fileprivate struct AccentButtonLabel: View {
+        let configuration: ButtonStyleConfiguration
+        let dimmed: Bool
+        @Environment(\.controlSize) private var controlSize
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            let large = controlSize == .large
+            configuration.label
+                .font(large ? .body.weight(.medium) : .callout.weight(.medium))
+                .padding(.horizontal, large ? 14 : 9)
+                .padding(.vertical, large ? 7 : 3)
+                .foregroundStyle(dimmed ? Theme.text : Theme.onAccent)
+                .background(
+                    RoundedRectangle(cornerRadius: large ? 8 : 6, style: .continuous)
+                        .fill(dimmed ? Theme.text.opacity(0.18) : Theme.accent)
+                )
+                .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+                // Answers the press at once.
+                .scaleEffect(configuration.isPressed ? 0.97 : 1)
+                .animation(Motion.easeOut(duration: 0.12), value: configuration.isPressed)
+                .contentShape(Rectangle())
+        }
+    }
 }

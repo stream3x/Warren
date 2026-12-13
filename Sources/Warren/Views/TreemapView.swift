@@ -35,6 +35,7 @@ struct TreemapView: View {
                     ForEach(TreemapColorMode.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.controlTint)  // a light tint hides which segment is picked
                 .labelsHidden()
                 .controlSize(.small)
                 .fixedSize()
@@ -80,7 +81,10 @@ struct TreemapView: View {
         .padding(.bottom, 6)
         .onAppear { previousFocus = model.focus }
         .onChange(of: model.focus?.id) {
-            animateZoom(from: previousFocus, to: model.focus)
+            // Only clicks on the map zoom. Keyboard and menu navigation (⌘[, ⌘], ⌘↑) is
+            // repeated often, so it jumps straight to the new folder.
+            if model.animatesNextZoom { animateZoom(from: previousFocus, to: model.focus) }
+            model.animatesNextZoom = false
             previousFocus = model.focus
             hovered = nil  // the old tile under the pointer is gone
         }
@@ -104,8 +108,10 @@ struct TreemapView: View {
             let node = tile.node
             model.setSelected(node, !model.isSelected(node))
         } else if tile.node.isDirectory, !tile.node.children.isEmpty {
+            model.animatesNextZoom = true
             model.zoom(into: tile.node)
         } else {
+            model.animatesNextZoom = true
             model.zoom(into: tile.top)
         }
     }
@@ -113,7 +119,10 @@ struct TreemapView: View {
     @ViewBuilder
     private func menu(for node: ScanNode) -> some View {
         if node.isDirectory, !node.children.isEmpty {
-            Button("Zoom In") { model.zoom(into: node) }
+            Button("Zoom In") {
+            model.animatesNextZoom = true
+            model.zoom(into: node)
+        }
         }
         Button("Show in List") { model.showInList(node) }
         Button("Reveal in Finder") { model.revealInFinder(node) }
@@ -151,8 +160,10 @@ struct TreemapView: View {
         }
         guard let transition else { return }
         zoom = transition
+        // A strong ease-out starts moving at once; going back out is quicker than going in.
+        let animation = Motion.easeOut(duration: transition.inward ? 0.26 : 0.2)
         DispatchQueue.main.async {
-            withAnimation(.easeOut(duration: 0.28)) { zoom = nil }
+            withAnimation(animation) { zoom = nil }
         }
     }
 
@@ -339,6 +350,7 @@ struct BreadcrumbView: View {
     var body: some View {
         HStack(spacing: 4) {
             Button {
+                model.animatesNextZoom = true
                 model.zoomOut()
             } label: {
                 Image(systemName: "chevron.backward")
@@ -378,7 +390,10 @@ struct BreadcrumbView: View {
                     Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
                 }
                 if let node {
-                    Button(node.name) { model.focus = node }
+                    Button(node.name) {
+                        model.animatesNextZoom = true
+                        model.focus = node
+                    }
                         .buttonStyle(.borderless)
                         .lineLimit(1)
                         .fixedSize()

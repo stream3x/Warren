@@ -249,6 +249,15 @@ final class AppModel {
         refreshSavedScans()
     }
 
+    /// Set by clicks on the map just before they change `focus`, so the map zooms for those
+    /// and not for keyboard or menu navigation. It lapses on its own, so a click that changes
+    /// nothing (a file tile) can't make a later keyboard jump animate.
+    var animatesNextZoom: Bool {
+        get { Date() < zoomClickDeadline }
+        set { zoomClickDeadline = newValue ? Date().addingTimeInterval(0.5) : .distantPast }
+    }
+    @ObservationIgnored private var zoomClickDeadline = Date.distantPast
+
     // MARK: - Missing items
 
     /// Set when an action finds that an item from the scan is no longer on disk.

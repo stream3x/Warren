@@ -66,7 +66,7 @@ struct SidebarView: View {
         switch item {
         case .all: Theme.text
         case .largeFiles: Theme.orange
-        case .oldFiles: Theme.tan
+        case .oldFiles: Theme.neutralIcon
         case .group(let group): group.color
         case .blocked: Theme.yellow
         case .notVisible: Theme.secondaryText

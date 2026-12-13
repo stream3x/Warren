@@ -101,6 +101,7 @@ struct ContentView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.controlTint)  // a light tint hides which segment is picked
                 .labelStyle(.iconOnly)
                 .help("Show the map, the list, or both (⌘1, ⌘2, ⌘3)")
                 .disabled(model.root == nil)
@@ -194,7 +195,7 @@ struct WelcomeView: View {
                     .frame(maxWidth: 480)
             }
             Button("Scan Disk") { model.startScan() }
-                .buttonStyle(.borderedProminent)
+                .accentButton()
                 .controlSize(.large)
                 .disabled(model.isScanning)
             Spacer()

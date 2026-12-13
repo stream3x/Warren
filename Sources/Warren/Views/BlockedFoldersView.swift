@@ -117,7 +117,7 @@ private struct BlockedSectionCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             if section.reason == .privacy {
                 Button("Open Privacy Settings") { Permissions.openFullDiskAccessSettings() }
-                    .buttonStyle(.borderedProminent)
+                    .accentButton()
             }
             DisclosureGroup(isExpanded: $expanded) {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -163,7 +163,7 @@ extension BlockedReason {
     var color: Color {
         switch self {
         case .privacy: Theme.yellow
-        case .protectedInHome: Theme.tan
+        case .protectedInHome: Theme.neutralIcon
         case .otherAccounts: Theme.blue
         case .system: Theme.purple
         }

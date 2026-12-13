@@ -48,6 +48,7 @@ struct ItemListView: View {
                     .foregroundStyle(Theme.secondaryText)
             }
             .toggleStyle(.checkbox)
+            .tint(Theme.controlTint)
             .disabled(removable.isEmpty)
             .help("Select every removable item in this list")
             Spacer()
@@ -148,6 +149,7 @@ struct ItemListView: View {
                     set: { model.setSelected(node, $0) }
                 ))
                 .labelsHidden()
+                .tint(Theme.controlTint)
                 .disabled(!model.canSelect(node))
                 .help(model.canSelect(node) ? String(localized: "Select to remove")
                       : (node.group.managedHint ?? String(localized: "Can't be removed from here")))

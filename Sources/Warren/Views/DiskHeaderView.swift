@@ -3,7 +3,17 @@ import SwiftUI
 struct DiskHeaderView: View {
     @Environment(AppModel.self) private var model
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var showsBanner: Bool { model.isShowingSavedScan && !model.isScanning }
+
     var body: some View {
+        content
+            // The saved-scan banner fades while its space closes, so the map doesn't jump up.
+            .animation(reduceMotion ? nil : Motion.easeOut(duration: 0.2), value: showsBanner)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let volume = model.volume {
                 HStack(spacing: 16) {
@@ -20,6 +30,7 @@ struct DiskHeaderView: View {
             }
             if model.isShowingSavedScan, !model.isScanning, let scannedAt = model.scannedAt {
                 SavedScanBanner(date: scannedAt)
+                    .transition(.opacity)
             }
             if model.isScanning {
                 HStack(spacing: 8) {

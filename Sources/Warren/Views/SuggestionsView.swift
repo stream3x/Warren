@@ -4,6 +4,7 @@ import SwiftUI
 /// The right-side panel: cleanup ideas built from the last scan, grouped by how safe they are.
 struct SuggestionsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("showsManagedSuggestions") private var showsManaged = true
     @State private var showsHidden = false
 
@@ -49,7 +50,7 @@ struct SuggestionsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(safety: safety, total: Suggestion.combinedSize(of: cards),
                               isFolded: safety == .managed && !showsManaged) {
-                    if safety == .managed { withAnimation(.snappy) { showsManaged.toggle() } }
+                    if safety == .managed { withAnimation(reduceMotion ? nil : .snappy) { showsManaged.toggle() } }
                 }
                 if safety != .managed || showsManaged {
                     ForEach(cards) { SuggestionCard(suggestion: $0) }
@@ -65,7 +66,7 @@ struct SuggestionsView: View {
         if !hidden.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Button {
-                    withAnimation(.snappy) { showsHidden.toggle() }
+                    withAnimation(reduceMotion ? nil : .snappy) { showsHidden.toggle() }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.right")
@@ -115,7 +116,7 @@ struct SuggestionsView: View {
                 Text(safe.formattedBytes)
                     .font(.largeTitle.weight(.bold))
                     .monospacedDigit()
-                    .foregroundStyle(Theme.teal)
+                    .foregroundStyle(Theme.text)
                 Text("can be freed safely")
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -126,9 +127,8 @@ struct SuggestionsView: View {
                     Text(allSelected ? "Deselect all safe" : "Select all safe")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .accentButton(dimmed: allSelected)
                 .controlSize(.large)
-                .tint(allSelected ? Theme.text.opacity(0.25) : Theme.accent)
             }
             if model.selectionSize > 0 {
                 Label("\(model.selectionSize.formattedBytes) selected", systemImage: "checkmark.circle.fill")
@@ -211,6 +211,7 @@ private struct SectionHeader: View {
 
 private struct SuggestionCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsContents = false
     let suggestion: Suggestion
 
@@ -250,7 +251,7 @@ private struct SuggestionCard: View {
                 Spacer(minLength: 4)
                 Menu {
                     Button("Hide This Suggestion") {
-                        withAnimation(.snappy) { model.hideSuggestion(suggestion.id) }
+                        withAnimation(reduceMotion ? nil : .snappy) { model.hideSuggestion(suggestion.id) }
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -268,8 +269,7 @@ private struct SuggestionCard: View {
                     Button(allSelected ? "Deselect" : "Select") {
                         model.toggleSelection(suggestion.items)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(allSelected ? Theme.text.opacity(0.25) : Theme.accent)
+                    .accentButton(dimmed: allSelected)
                     .help(allSelected ? "Remove these from the selection" : "Add these to the selection")
                 }
             }
@@ -285,7 +285,7 @@ private struct SuggestionCard: View {
         .onTapGesture(perform: show)
         .contextMenu {
             Button("Show in Map and List", action: show)
-            Button("Hide This Suggestion") { withAnimation(.snappy) { model.hideSuggestion(suggestion.id) } }
+            Button("Hide This Suggestion") { withAnimation(reduceMotion ? nil : .snappy) { model.hideSuggestion(suggestion.id) } }
         }
     }
 
@@ -296,7 +296,7 @@ private struct SuggestionCard: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Button {
-                    withAnimation(.snappy) { showsContents.toggle() }
+                    withAnimation(reduceMotion ? nil : .snappy) { showsContents.toggle() }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.right")
@@ -308,6 +308,7 @@ private struct SuggestionCard: View {
                 .buttonStyle(.borderless)
                 .font(.caption)
                 .foregroundStyle(Theme.accent)
+                .fontWeight(.medium)
                 if showsContents {
                     ForEach(items.prefix(Self.peekCount)) { node in
                         ItemPeekRow(node: node)
@@ -397,8 +398,7 @@ struct InstructionsView: View {
                         } label: {
                             Label("Run in Terminal", systemImage: "terminal")
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
+                        .accentButton()
                         .help("Open Terminal and run this command")
                     }
                     .controlSize(.small)

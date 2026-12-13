@@ -2,11 +2,20 @@ import SwiftUI
 
 struct SelectionTrayView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirming = false
 
+    private var isShown: Bool { !model.effectiveSelection.isEmpty || model.statusMessage != nil }
+
     var body: some View {
+        Group { tray }
+            // Slides up from the bottom edge it belongs to, and leaves a little faster.
+            .animation(Motion.easeOut(duration: isShown ? 0.2 : 0.16), value: isShown)
+    }
+
+    @ViewBuilder private var tray: some View {
         let items = model.effectiveSelection
-        if !items.isEmpty || model.statusMessage != nil {
+        if isShown {
             VStack(spacing: 0) {
                 Divider()
                 HStack(spacing: 12) {
@@ -35,6 +44,7 @@ struct SelectionTrayView: View {
                 .padding(.vertical, 10)
             }
             .background(Theme.panel)
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             .confirmationDialog(
                 "Move \(items.count) items (\(model.selectionSize.formattedBytes)) to the Trash?",
                 isPresented: $confirming
