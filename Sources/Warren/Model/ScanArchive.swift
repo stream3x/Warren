@@ -29,6 +29,7 @@ struct ScanArchive: Codable {
         static let aggregate: UInt8 = 2
         static let unreadable: UInt8 = 4
         static let ruleMatch: UInt8 = 8
+        static let gitWorktree: UInt8 = 16
     }
 
     /// Basic facts shown in the Saved Scans menu without loading the whole tree.
@@ -66,6 +67,7 @@ struct ScanArchive: Codable {
             if node.isAggregate { flag |= Flag.aggregate }
             if node.isUnreadable { flag |= Flag.unreadable }
             if node.isRuleMatch { flag |= Flag.ruleMatch }
+            if node.isGitWorktree { flag |= Flag.gitWorktree }
             flags.append(flag)
             // Reversed so children come out of the stack in their original order.
             for child in node.children.reversed() { stack.append((child, index)) }
@@ -117,6 +119,7 @@ struct ScanArchive: Codable {
             node.lastAccess = lastAccess[i] > 0 ? Date(timeIntervalSince1970: lastAccess[i]) : nil
             node.isAggregate = isAggregate
             node.isUnreadable = flag & Flag.unreadable != 0
+            node.isGitWorktree = flag & Flag.gitWorktree != 0
             node.parent = parent
             parent?.children.append(node)
             nodes.append(node)

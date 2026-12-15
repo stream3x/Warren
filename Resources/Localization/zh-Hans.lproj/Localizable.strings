@@ -277,3 +277,5 @@
 "Move with Finder…" = "用“访达”移动…";
 "Waiting for Finder…" = "正在等待“访达”…";
 "Finder asks for an administrator password, then moves them to the Trash" = "“访达”会要求输入管理员密码，然后将它们移到废纸篓";
+"Linked git worktrees. After moving one to the Trash, run git worktree prune in its project." = "关联的 git 工作树。将其移到废纸篓后，请在其项目中运行 git worktree prune。";
+"Worktrees" = "工作树";

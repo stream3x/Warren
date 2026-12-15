@@ -277,3 +277,5 @@
 "Move with Finder…" = "Mover con el Finder…";
 "Waiting for Finder…" = "Esperando al Finder…";
 "Finder asks for an administrator password, then moves them to the Trash" = "El Finder pide una contraseña de administrador y luego los mueve a la papelera";
+"Linked git worktrees. After moving one to the Trash, run git worktree prune in its project." = "Worktrees de git vinculados. Después de mover uno a la Papelera, ejecuta git worktree prune en su proyecto.";
+"Worktrees" = "Worktrees";

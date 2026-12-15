@@ -277,3 +277,5 @@
 "Move with Finder…" = "Finder로 이동…";
 "Waiting for Finder…" = "Finder를 기다리는 중…";
 "Finder asks for an administrator password, then moves them to the Trash" = "Finder가 관리자 암호를 요청한 다음 휴지통으로 이동합니다";
+"Linked git worktrees. After moving one to the Trash, run git worktree prune in its project." = "연결된 git 작업 트리. 휴지통으로 옮긴 후 해당 프로젝트에서 git worktree prune을 실행하세요.";
+"Worktrees" = "작업 트리";

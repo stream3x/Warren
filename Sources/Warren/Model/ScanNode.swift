@@ -148,6 +148,9 @@ final class ScanNode: Identifiable, @unchecked Sendable {
     var isRuleMatch: Bool
     var isUnreadable = false
     var isAggregate = false
+    /// A linked git worktree (made with `git worktree add`): its `.git` is a file pointing
+    /// into the main repository's `.git/worktrees`.
+    var isGitWorktree = false
     weak var parent: ScanNode?
     var children: [ScanNode] = []
 

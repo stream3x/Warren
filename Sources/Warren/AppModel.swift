@@ -6,6 +6,8 @@ enum SidebarItem: Hashable {
     case all
     case largeFiles
     case oldFiles
+    /// Linked git worktrees found anywhere on the disk.
+    case worktrees
     case group(CleanupGroup)
     case blocked
     /// Used space the scan couldn't account for, and why.
@@ -18,6 +20,7 @@ enum SidebarItem: Hashable {
         case .all: String(localized: "Everything")
         case .largeFiles: String(localized: "Large files")
         case .oldFiles: AppModel.unusedTitle(months: AppModel.unusedMonths)
+        case .worktrees: String(localized: "Worktrees")
         case .group(let group): group.title
         case .blocked: String(localized: "Folders blocked")
         case .notVisible: String(localized: "Not visible to scan")
@@ -30,6 +33,7 @@ enum SidebarItem: Hashable {
         case .all: "internaldrive"
         case .largeFiles: "doc.badge.arrow.up"
         case .oldFiles: "clock.arrow.circlepath"
+        case .worktrees: "arrow.triangle.branch"
         case .group(let group): group.symbol
         case .blocked: "lock"
         case .notVisible: "eye.slash"
@@ -428,6 +432,8 @@ final class AppModel {
             listItems = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
         case .oldFiles:
             listItems = Self.oldFiles(in: root)
+        case .worktrees:
+            listItems = Self.worktrees(in: root)
         }
     }
 
@@ -495,6 +501,7 @@ final class AppModel {
         result[.largeFiles] = Self.files(in: root) { $0.size >= Self.largeFileThreshold }
             .reduce(0) { $0 + $1.size }
         result[.oldFiles] = Self.oldFiles(in: root).reduce(0) { $0 + $1.size }
+        result[.worktrees] = Self.worktrees(in: root).reduce(0) { $0 + $1.size }
         totals = result
         suggestions = Suggestion.make(from: root, canSelect: canSelect)
         refreshList()
@@ -561,6 +568,18 @@ final class AppModel {
             } else {
                 add(start)
             }
+        }
+        return result.sorted { $0.size > $1.size }
+    }
+
+    /// Linked git worktrees, largest first. A worktree inside another is counted with
+    /// the outer one only, so the total doesn't count anything twice.
+    static func worktrees(in root: ScanNode) -> [ScanNode] {
+        var result: [ScanNode] = []
+        root.walk { node in
+            guard node.isGitWorktree else { return true }
+            result.append(node)
+            return false
         }
         return result.sorted { $0.size > $1.size }
     }

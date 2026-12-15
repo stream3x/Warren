@@ -277,3 +277,5 @@
 "Move with Finder…" = "Переместить через Finder…";
 "Waiting for Finder…" = "Ожидание Finder…";
 "Finder asks for an administrator password, then moves them to the Trash" = "Finder запросит пароль администратора и переместит их в Корзину";
+"Linked git worktrees. After moving one to the Trash, run git worktree prune in its project." = "Связанные рабочие деревья git. После перемещения одного в Корзину выполните git worktree prune в его проекте.";
+"Worktrees" = "Рабочие деревья";

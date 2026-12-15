@@ -135,6 +135,7 @@ final class Scanner: @unchecked Sendable {
                 node.fileCount += sub.fileCount
                 node.noteAccess(sub.lastAccess)
             } else {
+                if child.lastPathComponent == ".git", Self.isWorktreeLink(child) { node.isGitWorktree = true }
                 addFile(child, values: values, to: node, smallBytes: &smallBytes, smallCount: &smallCount)
             }
         }
@@ -219,6 +220,17 @@ final class Scanner: @unchecked Sendable {
     }
 
     // MARK: - Helpers
+
+    /// True for the `.git` file of a linked worktree ("gitdir: /repo/.git/worktrees/name").
+    /// Submodules also have a `.git` file, but theirs points into `.git/modules`.
+    static func isWorktreeLink(_ url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: 4096),
+              let text = String(data: data, encoding: .utf8),
+              text.hasPrefix("gitdir:") else { return false }
+        return text.contains("/worktrees/")
+    }
 
     private func display(_ path: String) -> String {
         guard !displayPrefix.isEmpty, path.hasPrefix(displayPrefix) else { return path }

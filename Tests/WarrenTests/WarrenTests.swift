@@ -546,6 +546,36 @@ final class ScanArchiveTests: XCTestCase {
         XCTAssertEqual(archive.summary.size, 100)
     }
 
+    @MainActor func testWorktreeFlagIsSavedAndListedOnce() throws {
+        let root = node("", in: nil, size: 100)
+        let code = node("code", in: root, size: 100)
+        let feature = node("feature", in: code, size: 70)
+        let nested = node("nested", in: feature, size: 20)
+        let fix = node("fix", in: code, size: 30)
+        [feature, nested, fix].forEach { $0.isGitWorktree = true }
+
+        // A worktree inside another is counted with the outer one only.
+        XCTAssertEqual(AppModel.worktrees(in: root).map(\.name), ["feature", "fix"])
+
+        let tree = try XCTUnwrap(ScanArchive(root: root, date: Date(), unreadable: []).makeTree())
+        XCTAssertEqual(AppModel.worktrees(in: tree).map(\.path), ["/code/feature", "/code/fix"])
+        XCTAssertFalse(tree.children[0].isGitWorktree)
+    }
+
+    func testWorktreeLinkIsToldApartFromSubmodule() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let worktree = folder.appendingPathComponent("worktree.git")
+        try "gitdir: /repo/.git/worktrees/feature\n".write(to: worktree, atomically: true, encoding: .utf8)
+        let submodule = folder.appendingPathComponent("submodule.git")
+        try "gitdir: ../.git/modules/lib\n".write(to: submodule, atomically: true, encoding: .utf8)
+
+        XCTAssertTrue(Scanner.isWorktreeLink(worktree))
+        XCTAssertFalse(Scanner.isWorktreeLink(submodule))
+        XCTAssertFalse(Scanner.isWorktreeLink(folder.appendingPathComponent("missing")))
+    }
+
     func testDamagedArchiveIsRefused() {
         var archive = ScanArchive(root: node("", in: nil, size: 1), date: Date(), unreadable: [])
         archive.sizes = []

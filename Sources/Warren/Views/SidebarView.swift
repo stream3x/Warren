@@ -12,6 +12,7 @@ struct SidebarView: View {
             Section("Find") {
                 row(.largeFiles)
                 row(.oldFiles)
+                row(.worktrees)
             }
             Section("Groups") {
                 ForEach(model.sortedGroups) { group in
@@ -56,6 +57,7 @@ struct SidebarView: View {
         )
         .opacity(isEmpty && !unreadable ? 0.45 : 1)
         .help(unreadable ? String(localized: "Other accounts' folders are private, so their size can't be measured.")
+                         : item == .worktrees ? String(localized: "Linked git worktrees. After moving one to the Trash, run git worktree prune in its project.")
                          : item.title)
         // The list's selection value is SidebarItem, so the tag must be one too:
         // an Optional tag never matches and the row can't be selected.
@@ -67,6 +69,7 @@ struct SidebarView: View {
         case .all: Theme.text
         case .largeFiles: Theme.orange
         case .oldFiles: Theme.neutralIcon
+        case .worktrees: Theme.purple
         case .group(let group): group.color
         case .blocked: Theme.yellow
         case .notVisible: Theme.secondaryText

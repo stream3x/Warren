@@ -226,7 +226,7 @@ extension ContentView {
     /// Wide enough for the longest sidebar label in the app's language, so Russian or German
     /// labels aren't cut off; English keeps the usual 250 points.
     static let sidebarWidth: CGFloat = {
-        let titles = [SidebarItem.all, .largeFiles, .oldFiles].map(\.title)
+        let titles = [SidebarItem.all, .largeFiles, .oldFiles, .worktrees].map(\.title)
             + CleanupGroup.allCases.map(\.title)
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
         let widest = titles.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
