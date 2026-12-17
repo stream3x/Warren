@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Everything in Warren that isn't drawing: scanning, rules, the app's state, saved scans and
+       translations. Plain .NET, so it builds and its tests run on any OS; the Windows-only parts
+       (directory listing, Recycle Bin) check OperatingSystem.IsWindows() and are reached through
+       IPlatform. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Warren</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The Mac app's translations, shared as they are. -->
+    <EmbeddedResource Include="..\..\Resources\Localization\**\*.strings;..\..\Resources\Localization\**\*.stringsdict">
+      <LogicalName>mac/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <!-- Text that only the Windows app has, or that says something different on Windows. -->
+    <EmbeddedResource Include="..\Localization\*.json">
+      <LogicalName>win/%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Warren.Core.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,21 @@
+{
+  "strings": {},
+  "plurals": {
+    "%lld bytes": {
+      "one": "%lld byte",
+      "other": "%lld bytes"
+    },
+    "%lld items belong to the system or another account, so Windows needs an administrator to move them.": {
+      "one": "%lld item belongs to the system or another account, so Windows needs an administrator to move it.",
+      "other": "%lld items belong to the system or another account, so Windows needs an administrator to move them."
+    },
+    "Move %lld items (%@) to the Recycle Bin?": {
+      "one": "Move %lld item (%@) to the Recycle Bin?",
+      "other": "Move %lld items (%@) to the Recycle Bin?"
+    },
+    "Moved %lld items to the Recycle Bin.": {
+      "one": "Moved %lld item to the Recycle Bin.",
+      "other": "Moved %lld items to the Recycle Bin."
+    }
+  }
+}
