@@ -6,6 +6,8 @@ A macOS app from [DutyDesk](https://dutydesk.pro/) that scans the whole startup 
 
 **[Download the latest version](https://github.com/stream3x/Warren/releases/latest/download/DutyDesk-Warren.zip)** (0.4.0, Apple silicon, macOS 15 or later; the first time, right-click the app and choose Open) · [dutydesk.pro/warren](https://dutydesk.pro/warren) · [What's new](https://github.com/stream3x/Warren/releases)
 
+**On Windows?** There's a Windows version in [`Windows/`](Windows/README.md): the same app for Windows 10 and 11, built with .NET.
+
 <details>
 <summary>In other languages</summary>
 
