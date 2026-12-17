@@ -9,13 +9,16 @@ public interface IPlatform
 {
     /// <summary>True when Warren runs as administrator (the Windows counterpart of Full Disk Access).</summary>
     bool IsElevated { get; }
-    /// <summary>Moves one file or folder to the Recycle Bin. Never deletes permanently.</summary>
-    RecycleOutcome Recycle(string path);
+    /// <summary>
+    /// Moves one file or folder to the Recycle Bin. Never deletes permanently. <paramref name="size"/>
+    /// is what the scan measured, shown as the item's size in the Recycle Bin.
+    /// </summary>
+    RecycleOutcome Recycle(string path, long size);
     /// <summary>
     /// Moves items to the Recycle Bin from a copy of Warren that runs as administrator. Windows asks
     /// the person first (UAC). Returns when that copy has finished or the person said no.
     /// </summary>
-    void RecycleAsAdministrator(IReadOnlyList<string> paths);
+    void RecycleAsAdministrator(IReadOnlyList<(string Path, long Size)> items);
     /// <summary>Only "no such file" counts as missing. An item Windows won't let Warren look at still exists.</summary>
     bool IsMissing(string path);
     void Reveal(string path);
@@ -26,9 +29,9 @@ public class PortablePlatform : IPlatform
 {
     public virtual bool IsElevated => false;
 
-    public virtual RecycleOutcome Recycle(string path) => RecycleOutcome.Failed;
+    public virtual RecycleOutcome Recycle(string path, long size) => RecycleOutcome.Failed;
 
-    public virtual void RecycleAsAdministrator(IReadOnlyList<string> paths) { }
+    public virtual void RecycleAsAdministrator(IReadOnlyList<(string Path, long Size)> items) { }
 
     public virtual bool IsMissing(string path)
     {

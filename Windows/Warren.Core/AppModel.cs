@@ -687,7 +687,7 @@ public sealed class AppModel
 
         foreach (var node in EffectiveSelection)
         {
-            switch (platform.Recycle(node.Path))
+            switch (platform.Recycle(node.Path, node.Size))
             {
                 case RecycleOutcome.Moved:
                     node.RemoveFromParent();
@@ -723,7 +723,7 @@ public sealed class AppModel
         IsMovingAsAdministrator = true;
         Notify(ModelChange.Status);
         long before = Volume?.Available ?? 0;
-        var paths = items.Select(n => n.Path).ToList();
+        var paths = items.Select(n => (n.Path, n.Size)).ToList();
         Task.Run(() =>
         {
             try { platform.RecycleAsAdministrator(paths); } catch (Exception) { }

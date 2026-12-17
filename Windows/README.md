@@ -26,7 +26,7 @@ signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 Warren.exe
 | --- | --- |
 | Scans the Data volume | Scans the drive Windows runs from |
 | Full Disk Access | Running as administrator: **Restart as Administrator** (File menu, the welcome screen, Folders blocked) lets the scan read other accounts and protected system folders |
-| Move to Trash | Move to Recycle Bin. Windows asks before anything too large for the Recycle Bin would be deleted for good |
+| Move to Trash | Move to Recycle Bin, as a rename into the Recycle Bin on the same drive, so even a huge folder takes a moment and can be restored as usual. When that can't be done (an item bigger than the room left in the Recycle Bin, since Windows makes room by deleting the oldest items for good; a drive whose Recycle Bin Windows hasn't made yet; a network or removable drive; an item in use; OneDrive and other synced folders), Warren asks Windows to recycle it, which is slower; Windows then asks before anything too large for the Recycle Bin would be deleted for good |
 | Move with Finder… (items owned by root) | Move as Administrator…: a copy of Warren runs as administrator to move them, after Windows' own permission prompt |
 | Xcode & simulators | SDKs & emulators (Android SDK, emulators, Windows Kits) |
 | Docker and VMs | Docker Desktop, WSL distributions, Hyper-V and VirtualBox |
@@ -44,6 +44,7 @@ Program Files and per-user apps are **Managed** on Windows: removing their folde
 | Rules | `Warren.Core/Scanning/Classifier.cs` | Folder rules for the user folder, the drive and AppData cache folders. Add new tools here. |
 | App state | `Warren.Core/AppModel.cs` | Scan lifecycle, sidebar lists, selection, Move to Recycle Bin, saved scans. Plain .NET, so it's tested on any OS. |
 | Windows | `Warren/WindowsPlatform.cs` | Recycle Bin, File Explorer, administrator, PowerShell. |
+| Recycle Bin records | `Warren.Core/Model/RecycleBinRecord.cs` | The `$I` record Windows keeps for each recycled item (version 2, Windows 10 and 11), written by Warren for its fast move. |
 | Views | `Warren/MainWindow.cs`, `Warren/Views/` | WPF, built in code, with Windows' Fluent controls in Warren's colors. |
 
 Saved scans are in `%LOCALAPPDATA%\DutyDesk\Warren\Scans`, settings in `%APPDATA%\DutyDesk\Warren\settings.json`.

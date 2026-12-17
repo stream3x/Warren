@@ -28,11 +28,13 @@ sealed class FakePlatform : PortablePlatform
     public HashSet<string> Missing { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Locked { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<string> Recycled { get; } = new();
+    public Dictionary<string, long> Sizes { get; } = new();
     public override bool IsMissing(string path) => Missing.Contains(path);
-    public override RecycleOutcome Recycle(string path)
+    public override RecycleOutcome Recycle(string path, long size)
     {
         if (Locked.Contains(path)) return RecycleOutcome.NeedsAdministrator;
         Recycled.Add(path);
+        Sizes[path] = size;
         return RecycleOutcome.Moved;
     }
 }
@@ -535,6 +537,7 @@ public class ModelTests
         model.MoveSelectionToRecycleBin();
 
         Assert.Equal([go.Path], platform.Recycled);
+        Assert.Equal(20_000_000, platform.Sizes[go.Path]);
         Assert.Equal(40_000_000, root.Size);
         Assert.Equal([locked], model.LockedItems);
         Assert.Contains("Recycle Bin", model.StatusMessage);
@@ -589,5 +592,60 @@ public class BytesTests
         Assert.Equal("1.5 MB", Bytes.Format(1_500_000));
         Assert.Equal("1.23 GB", Bytes.Format(1_234_000_000));
         Assert.Equal("500 MB", Bytes.Format(500_000_000));
+    }
+}
+
+public class RecycleBinRecordTests
+{
+    [Fact]
+    public void RecordHasWindowsLayout()
+    {
+        var when = new DateTime(2026, 12, 17, 16, 0, 0, DateTimeKind.Utc);
+        var path = @"C:\Users\me\AppData\Local\npm-cache";
+        var bytes = RecycleBinRecord.Info(path, 1_234_567, when);
+        // 8 version + 8 size + 8 time + 4 length + the path in UTF-16 with its terminating zero.
+        Assert.Equal(28 + (path.Length + 1) * 2, bytes.Length);
+        Assert.Equal(2L, BitConverter.ToInt64(bytes, 0));
+        Assert.Equal(1_234_567L, BitConverter.ToInt64(bytes, 8));
+        Assert.Equal(when.ToFileTimeUtc(), BitConverter.ToInt64(bytes, 16));
+        Assert.Equal(path.Length + 1, BitConverter.ToInt32(bytes, 24));
+        Assert.Equal(0, BitConverter.ToInt16(bytes, bytes.Length - 2));
+
+        var read = RecycleBinRecord.Read(bytes);
+        Assert.NotNull(read);
+        Assert.Equal(path, read.Value.Path);
+        Assert.Equal(1_234_567L, read.Value.Size);
+        Assert.Equal(when, read.Value.DeletedUtc);
+    }
+
+    [Fact]
+    public void LongPathsFit()
+    {
+        var path = @"C:\dev\app\" + string.Join(@"\", Enumerable.Repeat("node_modules", 40));
+        var read = RecycleBinRecord.Read(RecycleBinRecord.Info(path, 1, DateTime.UtcNow));
+        Assert.Equal(path, read?.Path);
+    }
+
+    [Fact]
+    public void BinIsOnTheSameDrive()
+    {
+        const string sid = "S-1-5-21-1-2-3-1001";
+        Assert.Equal(@"C:\$Recycle.Bin\" + sid, RecycleBinRecord.BinFolder(@"C:\Users\me\Downloads\big.iso", sid));
+        Assert.Equal(@"D:\$Recycle.Bin\" + sid, RecycleBinRecord.BinFolder(@"D:\Games\old", sid));
+        Assert.Null(RecycleBinRecord.BinFolder(@"C:\", sid));
+        Assert.Null(RecycleBinRecord.BinFolder(@"\\server\share\folder", sid));
+        Assert.Null(RecycleBinRecord.BinFolder(@"C:\$Recycle.Bin\" + sid + @"\$RABC123", sid));
+        Assert.Null(RecycleBinRecord.BinFolder(@"c:\$RECYCLE.BIN", sid));
+    }
+
+    [Fact]
+    public void NamesKeepTheExtension()
+    {
+        Assert.Equal(".iso", RecycleBinRecord.Extension(@"C:\Users\me\Downloads\big.iso"));
+        Assert.Equal(".old", RecycleBinRecord.Extension(@"C:\Windows.old"));
+        Assert.Equal("", RecycleBinRecord.Extension(@"C:\Users\me\AppData\Local\Temp\"));
+        Assert.Equal("", RecycleBinRecord.Extension(@"C:\Users\me\.gradle"));
+        var stem = RecycleBinRecord.Stem(new Random(1));
+        Assert.Matches("^[A-Z0-9]{6}$", stem);
     }
 }
