@@ -16,6 +16,8 @@ BUILD="6"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Warren" "$APP/Contents/MacOS/Warren"
+# Drop debug symbols: they hold this Mac's build paths. Must come before signing.
+strip -S "$APP/Contents/MacOS/Warren"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 # Translations: one .lproj folder per language (see Scripts/localizations.py).
