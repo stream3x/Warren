@@ -59,7 +59,7 @@
 "Dismiss" = "Schließen";
 "Docker and VMs" = "Docker und VMs";
 "Don't save" = "Nicht sichern";
-"Done. Rescan in Warren to see the space you got back." = "Fertig. Scanne in Warren erneut, um den gewonnenen Speicherplatz zu sehen.";
+"Done. Warren is updating to show the space you got back." = "Fertig. Warren aktualisiert sich, um den gewonnenen Speicherplatz zu zeigen.";
 "Downloads" = "Downloads";
 "Each account's files are private. Sign in as that user to see how much space they use." = "Die Dateien jedes Accounts sind privat. Melde dich als dieser Benutzer an, um den belegten Speicherplatz zu sehen.";
 "Empty the Trash" = "Papierkorb entleeren";

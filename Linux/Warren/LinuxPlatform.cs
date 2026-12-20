@@ -47,19 +47,27 @@ public sealed class LinuxPlatform : PortablePlatform
         catch (Exception) { /* the clipboard is busy; nothing to do */ }
     }
 
-    /// <summary>Opens a terminal window that runs <paramref name="command"/>. False when no terminal app was found.</summary>
-    public static bool RunInTerminal(string command)
+    /// <summary>
+    /// Opens a terminal window that runs <paramref name="command"/>. The task ends when the command
+    /// does. Null when no terminal app was found.
+    /// </summary>
+    public static Task? RunInTerminal(string command)
     {
         foreach (var (name, arguments) in TerminalCommand.Terminals)
         {
             if (TerminalCommand.FindProgram(name) is not { } program) continue;
-            Process.Start(new ProcessStartInfo(program, [.. arguments, "bash", TerminalCommand.WriteScript(command)])
+            var marker = CommandMarker.Create();
+            try
             {
-                WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            })?.Dispose();
-            return true;
+                Process.Start(new ProcessStartInfo(program, [.. arguments, "bash", TerminalCommand.WriteScript(command, marker)])
+                {
+                    WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                })?.Dispose();
+            }
+            catch (Exception) { CommandMarker.Delete(marker); throw; }
+            return CommandMarker.WaitAsync(marker);
         }
-        return false;
+        return null;
     }
 
     /// <summary>Starts Warren again (after a language change) and closes this copy.</summary>

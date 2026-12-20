@@ -9,8 +9,11 @@ namespace Warren;
 /// </summary>
 public static class TerminalCommand
 {
-    /// <summary>The script PowerShell runs: show the command, run it, report how it ended.</summary>
-    public static string Script(string command) => string.Join("\r\n",
+    /// <summary>
+    /// The script PowerShell runs: show the command, run it, report how it ended. It deletes
+    /// <paramref name="marker"/> when the command ends, also after Ctrl+C.
+    /// </summary>
+    public static string Script(string command, string? marker = null) => string.Join("\r\n",
         "# Written by Warren to run one cleanup command. It deletes itself when it starts.",
         "Remove-Item -LiteralPath $PSCommandPath -ErrorAction SilentlyContinue",
         "Clear-Host",
@@ -22,11 +25,12 @@ public static class TerminalCommand
         $"  {command}",
         "  if (-not $?) { $ok = $false }",
         "} catch { Write-Host $_ -ForegroundColor Red; $ok = $false }",
+        marker is null ? "" : $"finally {{ Remove-Item -LiteralPath {Quoted(marker)} -ErrorAction SilentlyContinue }}",
         "$code = $LASTEXITCODE",
         "if ($code -ne 0) { $ok = $false }",
         "Write-Host ''",
         "if ($ok) {",
-        $"  Write-Host {Quoted(L.T("Done. Rescan in Warren to see the space you got back."))}",
+        $"  Write-Host {Quoted(L.T("Done. Warren is updating to show the space you got back."))}",
         "} else {",
         $"  Write-Host ({StatusLine})",
         "}",
@@ -47,11 +51,11 @@ public static class TerminalCommand
     public static string Quoted(string text) => "'" + text.Replace("'", "''") + "'";
 
     /// <summary>Writes the script to a temporary file and returns its path.</summary>
-    public static string WriteScript(string command)
+    public static string WriteScript(string command, string? marker = null)
     {
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Warren-{Guid.NewGuid():N}.ps1");
         // With a byte order mark, so Windows PowerShell 5 reads translated text as UTF-8.
-        File.WriteAllText(path, Script(command), new System.Text.UTF8Encoding(true));
+        File.WriteAllText(path, Script(command, marker), new System.Text.UTF8Encoding(true));
         return path;
     }
 }

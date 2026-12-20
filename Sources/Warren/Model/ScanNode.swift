@@ -201,6 +201,20 @@ final class ScanNode: Identifiable, @unchecked Sendable {
         parent = nil
     }
 
+    /// Put a detached node under this one and add its size to every ancestor.
+    func attach(_ child: ScanNode) {
+        child.parent = self
+        children.append(child)
+        sortChildren()
+        var node: ScanNode? = self
+        while let n = node {
+            n.size += child.size
+            n.fileCount += child.fileCount
+            n.noteAccess(child.lastAccess)
+            node = n.parent
+        }
+    }
+
     /// Depth-first walk. Return false from `visit` to skip a node's children.
     func walk(_ visit: (ScanNode) -> Bool) {
         guard visit(self) else { return }

@@ -21,6 +21,8 @@ public interface IPlatform
     void RecycleAsAdministrator(IReadOnlyList<(string Path, long Size)> items);
     /// <summary>Only "no such file" counts as missing. An item Windows won't let Warren look at still exists.</summary>
     bool IsMissing(string path);
+    /// <summary>Where recycled items go, for when the scan ran before that folder existed.</summary>
+    IReadOnlyList<string> TrashFolders => [];
     void Reveal(string path);
 }
 

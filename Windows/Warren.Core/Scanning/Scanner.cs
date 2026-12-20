@@ -113,6 +113,44 @@ public sealed class Scanner
         return (rootNode, unreadable);
     }
 
+    public enum RescanOutcome
+    {
+        Found,
+        /// <summary>No longer in its folder, or now a link to somewhere else.</summary>
+        Gone,
+        /// <summary>The folder it's in can't be read, so there's no telling.</summary>
+        Unknown,
+    }
+
+    /// <summary>
+    /// Scans one folder or file again, on its own. The caller attaches the result to the tree.
+    /// Hard links to files outside this folder can't be seen here, so those count in full until
+    /// the next full scan.
+    /// </summary>
+    public (RescanOutcome Outcome, ScanNode? Node, List<string> Unreadable) Rescan(
+        string path, Classification inherited, bool atTop)
+    {
+        var parentPath = TreeQueries.ParentPath(path);
+        var name = path[parentPath.Length..];
+        if (lister.List(parentPath) is not { } contents) return (RescanOutcome.Unknown, null, unreadable);
+        var compare = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        int index = contents.FindIndex(e => e.Name.Equals(name, compare));
+        if (index < 0 || contents[index].IsLink) return (RescanOutcome.Gone, null, unreadable);
+        var entry = contents[index];
+        if (!entry.IsDirectory)
+        {
+            var own = atTop ? classifier.Classify(path, name, false, Array.Empty<string>(), inherited) : inherited;
+            return (RescanOutcome.Found, new ScanNode(name, path, false, own)
+            {
+                Size = entry.AllocatedSize, FileCount = 1, LastAccess = entry.LastAccess,
+            }, unreadable);
+        }
+        // Only the top of the drive has no parent, so give the folder a stand-in until it's attached.
+        var standIn = new ScanNode("", parentPath, true, inherited);
+        var cls = classifier.Classify(path, name, true, SiblingSet(contents), inherited);
+        return (RescanOutcome.Found, ScanFolder(path, name, cls, standIn, CancellationToken.None), unreadable);
+    }
+
     // MARK: - Walking
 
     ScanNode ScanFolder(string path, string name, Classification classification, ScanNode parent, CancellationToken token)

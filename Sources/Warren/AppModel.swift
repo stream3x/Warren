@@ -163,7 +163,177 @@ final class AppModel {
             self.isScanning = false
             self.show(tree, unreadable: unreadable, scannedAt: Date(), savedAt: nil)
             self.saveCurrentScan()
+            // Something was cleaned up while the scan ran, maybe after it passed that folder.
+            self.rescanPending()
         }
+    }
+
+    // MARK: - Rescanning after a cleanup
+
+    /// Folders being scanned again after a cleanup, by path.
+    private(set) var rescanningPaths: Set<String> = []
+    /// Cleaned up during a scan that may have passed them already; scanned again when it ends.
+    @ObservationIgnored private var foldersToRescan: [URL] = []
+    /// When each instruction card's folders were last scanned, by path. Others: `scannedAt`.
+    @ObservationIgnored private var rescannedAt: [String: Date] = [:]
+
+    func isRescanning(_ suggestion: Suggestion) -> Bool {
+        folders(of: suggestion).contains { rescanningPaths.contains($0.url.path) }
+    }
+
+    /// The folders that change when a suggestion is followed outside Warren.
+    func folders(of suggestion: Suggestion) -> [ScanNode] {
+        guard let root else { return [] }
+        if let group = suggestion.group { return Self.groupRoots(group, in: root).filter(\.isDirectory) }
+        var seen = Set<ObjectIdentifier>()
+        return suggestion.items.compactMap(\.parent).filter { seen.insert(ObjectIdentifier($0)).inserted }
+    }
+
+    /// Free space right now, to compare with after a cleanup.
+    func currentFreeSpace() -> Int64? {
+        refreshVolume()
+        return volume?.available
+    }
+
+    private func rescanPending() {
+        guard !isScanning, !foldersToRescan.isEmpty else { return }
+        let urls = foldersToRescan
+        foldersToRescan = []
+        rescan(urls)
+    }
+
+    func rescan(_ suggestion: Suggestion, freedSince before: Int64? = nil) {
+        rescan(folders(of: suggestion).map(\.url), freedSince: before)
+    }
+
+    /// Scans only these folders again and updates the map, suggestions and free space.
+    /// With `before` (the free space earlier), also says how much was freed.
+    func rescan(_ urls: [URL], freedSince before: Int64? = nil) {
+        refreshVolume()
+        guard let root else { return }
+        if isScanning { foldersToRescan += urls; return }
+        // A folder inside another one on the list is covered by it.
+        let paths = Set(urls.map(\.path))
+        // Being scanned now, perhaps from before this change: again afterwards.
+        let busy = paths.filter { path in
+            rescanningPaths.contains { $0 == path || $0.hasPrefix(path + "/") || path.hasPrefix($0 + "/") }
+        }
+        foldersToRescan += busy.map { URL(fileURLWithPath: $0) }
+        let targets = paths.subtracting(busy).filter { path in
+            !paths.contains { path.hasPrefix($0 + "/") }
+        }.compactMap { path -> (URL, Classification)? in
+            let url = URL(fileURLWithPath: path)
+            return Self.folder(at: url.deletingLastPathComponent(), in: root).map { (url, $0.classification) }
+        }
+        guard !targets.isEmpty else { return }
+        rescanningPaths.formUnion(targets.map(\.0.path))
+
+        let rootURL = root.url, started = Date()
+        Task.detached(priority: .userInitiated) {
+            let results = targets.map { url, inherited in
+                (url, Scanner(root: rootURL) { _ in }.rescan(url, inheriting: inherited, root: rootURL))
+            }
+            await MainActor.run {
+                self.rescanningPaths.subtract(targets.map(\.0.path))
+                self.refreshVolume()
+                defer { self.rescanPending() }
+                // A full scan replaced the tree meanwhile: it's newer than these results.
+                guard self.root === root else { return }
+                for (url, result) in results {
+                    self.replaceFolder(at: url, with: result?.0, unreadable: result?.1 ?? [])
+                    self.rescannedAt[url.path] = started
+                }
+                self.finishRescan()
+                if let before, let available = self.volume?.available, available > before {
+                    self.statusMessage = String(localized: "\((available - before).formattedBytes) freed now.")
+                }
+            }
+        }
+    }
+
+    /// Back in Warren: free space may have changed, and so may the folders whose cleanup happens
+    /// elsewhere (emptying the Trash in Finder, deleting a backup). Only changed ones are scanned.
+    func refreshAfterReturning() {
+        refreshVolume()
+        guard let scannedAt, !isScanning else { return }
+        let changed = suggestions.filter { !$0.kind.isSelectable }.flatMap(folders).filter { node in
+            let values = try? FileManager.default.attributesOfItem(atPath: node.url.path)
+            guard let modified = values?[.modificationDate] as? Date else { return isGone(node.url) }
+            return modified > rescannedAt[node.url.path] ?? scannedAt
+        }
+        if !changed.isEmpty { rescan(changed.map(\.url)) }
+    }
+
+    private func refreshVolume() {
+        volume = VolumeInfo.current()
+    }
+
+    /// The scanned folder at a real location on disk.
+    static func folder(at url: URL, in root: ScanNode) -> ScanNode? {
+        node(at: url, isDirectory: true, in: root)
+    }
+
+    /// Where a location sits in the tree. macOS lists what's in /System/Volumes/Data under its
+    /// short path (/Users/…), while saved scans keep the long one, so accept both.
+    private static func namesBelowRoot(_ url: URL, in root: ScanNode) -> [String] {
+        let names = url.pathComponents, base = root.url.pathComponents
+        return Array(names.dropFirst(names.starts(with: base) ? base.count : 1))
+    }
+
+    private static func node(at url: URL, isDirectory: Bool, in root: ScanNode) -> ScanNode? {
+        let names = namesBelowRoot(url, in: root)
+        var node = root
+        for (index, name) in names.enumerated() {
+            let wantsFolder = isDirectory || index < names.count - 1
+            guard let next = node.children.first(where: {
+                $0.name == name && !$0.isAggregate && $0.isDirectory == wantsFolder
+            }) else { return nil }
+            node = next
+        }
+        return node
+    }
+
+    /// Swaps a folder in the tree for a newly scanned one, or takes it out when it's gone (nil).
+    private func replaceFolder(at url: URL, with new: ScanNode?, unreadable blocked: [String]) {
+        guard let root, let parent = Self.folder(at: url.deletingLastPathComponent(), in: root) else { return }
+        let old = Self.folder(at: url, in: root)
+        // Readable when it was scanned and closed to us now: that isn't freed space.
+        if let new, new.isUnreadable, let old, !old.isUnreadable { return }
+        if let path = old?.path ?? new?.path {
+            unreadable.removeAll { $0 == path || $0.hasPrefix(path + "/") }
+            unreadable += blocked
+        }
+        old?.removeFromParent()
+        if let new { parent.attach(new) }
+    }
+
+    /// Points the map, selection and history at the new nodes, then rebuilds everything shown.
+    private func finishRescan() {
+        guard let root else { return }
+        func current(_ node: ScanNode) -> ScanNode? {
+            if node === root || node.ancestors.last === root { return node }
+            return Self.node(at: node.url, isDirectory: node.isDirectory, in: root)
+        }
+        let selected = selection.values.compactMap(current).filter(canSelect)
+        selection = Dictionary(selected.map { (ObjectIdentifier($0), $0) }, uniquingKeysWith: { a, _ in a })
+        lockedItems = lockedItems.compactMap(current)
+        backStack = backStack.compactMap(current)
+        forwardStack = forwardStack.compactMap(current)
+        recomputeTotals()
+        if let focus, current(focus) !== focus {
+            // The folder shown was scanned again: stay in it, or in the nearest one still there.
+            var url = focus.url
+            var place = Self.folder(at: url, in: root)
+            while place == nil, !Self.namesBelowRoot(url, in: root).isEmpty {
+                url.deleteLastPathComponent()
+                place = Self.folder(at: url, in: root)
+            }
+            isMovingThroughHistory = true
+            self.focus = place ?? root
+            isMovingThroughHistory = false
+        }
+        if case .suggestion = sidebarSelection, shownSuggestion == nil { sidebarSelection = .all }
+        saveCurrentScan()
     }
 
     /// Puts a scan on screen, fresh or loaded from disk.
@@ -178,6 +348,7 @@ final class AppModel {
         focus = tree
         backStack = []
         forwardStack = []
+        rescannedAt = [:]
         recomputeTotals()
     }
 
@@ -288,6 +459,7 @@ final class AppModel {
     func stopScan() {
         scanTask?.cancel()
         isScanning = false
+        rescanPending()
     }
 
     func refreshPermissions() {
@@ -653,7 +825,7 @@ final class AppModel {
         // Something selected may be gone already (saved scans can be old): say so and change nothing.
         guard selectionStillExists() else { return }
         let before = volume?.available ?? 0
-        var moved = 0
+        var moved: [ScanNode] = []
         var locked: [ScanNode] = []
         var failures: [String] = []
 
@@ -661,7 +833,7 @@ final class AppModel {
             do {
                 try FileManager.default.trashItem(at: node.url, resultingItemURL: nil)
                 node.removeFromParent()
-                moved += 1
+                moved.append(node)
             } catch {
                 // Items owned by the system (root), e.g. what some installers put in
                 // /Applications, need an administrator password. Finder can ask for it.
@@ -706,10 +878,10 @@ final class AppModel {
             await MainActor.run {
                 self.isMovingWithFinder = false
                 // Whatever is gone now was moved; the rest stays (password cancelled, or denied).
-                var moved = 0
+                var moved: [ScanNode] = []
                 var left: [ScanNode] = []
                 for node in items {
-                    if Self.isMissing(node.url) { node.removeFromParent(); moved += 1 } else { left.append(node) }
+                    if Self.isMissing(node.url) { node.removeFromParent(); moved.append(node) } else { left.append(node) }
                 }
                 self.lockedItems = left
                 self.finishTrashing(moved: moved, before: before, failures: [])
@@ -717,13 +889,17 @@ final class AppModel {
         }
     }
 
-    private func finishTrashing(moved: Int, before: Int64, failures: [String]) {
-        volume = VolumeInfo.current()
-        if moved > 0 {
+    private func finishTrashing(moved nodes: [ScanNode], before: Int64, failures: [String]) {
+        let moved = nodes.count
+        refreshVolume()
+        if moved > 0, let root {
             if let focus, focus !== root, focus.ancestors.last !== root { self.focus = root }
             pruneHistory()
             recomputeTotals()
             saveCurrentScan()
+            // The Trash grew, and running apps may already have made their caches again.
+            rescan(nodes.filter(\.isDirectory).map(\.url)
+                   + Self.groupRoots(.trash, in: root).filter(\.isDirectory).map(\.url))
         }
         var parts: [String] = []
         if moved > 0 {

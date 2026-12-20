@@ -59,7 +59,7 @@
 "Dismiss" = "閉じる";
 "Docker and VMs" = "Dockerと仮想マシン";
 "Don't save" = "保存しない";
-"Done. Rescan in Warren to see the space you got back." = "完了しました。Warrenで再スキャンすると、確保できた容量を確認できます。";
+"Done. Warren is updating to show the space you got back." = "完了しました。確保できた容量を表示するため、Warrenを更新しています。";
 "Downloads" = "ダウンロード";
 "Each account's files are private. Sign in as that user to see how much space they use." = "各アカウントのファイルは非公開です。そのユーザとしてサインインすると、使用容量を確認できます。";
 "Empty the Trash" = "ゴミ箱を空にする";

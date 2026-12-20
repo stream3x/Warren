@@ -59,7 +59,7 @@
 "Dismiss" = "닫기";
 "Docker and VMs" = "Docker 및 가상 머신";
 "Don't save" = "저장 안 함";
-"Done. Rescan in Warren to see the space you got back." = "완료되었습니다. Warren에서 다시 검사하여 확보한 공간을 확인하십시오.";
+"Done. Warren is updating to show the space you got back." = "완료되었습니다. 확보한 공간을 표시하기 위해 Warren이 업데이트 중입니다.";
 "Downloads" = "다운로드";
 "Each account's files are private. Sign in as that user to see how much space they use." = "각 계정의 파일은 비공개입니다. 해당 사용자로 로그인하면 사용 중인 공간을 확인할 수 있습니다.";
 "Empty the Trash" = "휴지통 비우기";

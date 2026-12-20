@@ -10,16 +10,19 @@ namespace Warren;
 /// </summary>
 public static class TerminalCommand
 {
-    public static string Script(string command) => string.Join("\n",
+    /// <summary>The script deletes <paramref name="marker"/> when the command ends, also after Ctrl+C or when the window is closed.</summary>
+    public static string Script(string command, string? marker = null) => string.Join("\n",
         "#!/bin/bash",
         "# Written by Warren to run one cleanup command. It deletes itself when it starts.",
         "rm -f -- \"$0\"",
         $"printf '\\033[1m%s\\033[0m\\n\\n' {Quoted("$ " + command)}",
+        marker is null ? "" : $"finished() {{ rm -f -- {Quoted(marker)}; }}; trap finished EXIT",
         command,
         "code=$?",
+        marker is null ? "" : "finished",
         "echo",
         "if [ $code -eq 0 ]; then",
-        $"  echo {Quoted(L.T("Done. Rescan in Warren to see the space you got back."))}",
+        $"  echo {Quoted(L.T("Done. Warren is updating to show the space you got back."))}",
         "else",
         $"  echo {StatusLine}",
         "fi",
@@ -52,7 +55,7 @@ public static class TerminalCommand
         OperatingSystem.IsLinux() && Path.GetDirectoryName(path) is { } folder && Libc.CanWrite(folder);
 
     /// <summary>Writes the script to a temporary file only this account can read, and returns its path.</summary>
-    public static string WriteScript(string command)
+    public static string WriteScript(string command, string? marker = null)
     {
         var path = Path.Combine(Path.GetTempPath(), $"warren-{Guid.NewGuid():N}.sh");
         using var file = new FileStream(path, new FileStreamOptions
@@ -60,7 +63,7 @@ public static class TerminalCommand
             Mode = FileMode.CreateNew, Access = FileAccess.Write,
             UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
         });
-        file.Write(Encoding.UTF8.GetBytes(Script(command)));
+        file.Write(Encoding.UTF8.GetBytes(Script(command, marker)));
         return path;
     }
 

@@ -352,14 +352,72 @@ public class ModelTests
     {
         foreach (var (command, expected) in new[] { ("echo hello", "Done."), ("(exit 3)", "status 3") })
         {
-            var script = TerminalCommand.WriteScript(command);
+            var marker = CommandMarker.Create();
+            var script = TerminalCommand.WriteScript(command, marker);
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(script));
             var psi = new ProcessStartInfo("bash", [script]) { RedirectStandardOutput = true };
             psi.Environment["SHELL"] = "/bin/true";
             using var p = Process.Start(psi)!;
             Assert.Contains(expected, p.StandardOutput.ReadToEnd());
             Assert.False(File.Exists(script));
+            Assert.False(File.Exists(marker));
         }
+    }
+}
+
+public class RescanTests
+{
+    [LinuxFact]
+    public void MarkerGoesWhenTheCommandIsInterruptedOrTheWindowClosed()
+    {
+        foreach (var signal in new[] { "INT", "HUP", "TERM" })
+        {
+            var marker = CommandMarker.Create();
+            var script = TerminalCommand.WriteScript($"kill -{signal} $$", marker);
+            using var p = Process.Start(new ProcessStartInfo("bash", [script]) { RedirectStandardOutput = true, RedirectStandardInput = true })!;
+            p.StandardInput.Close();
+            p.StandardOutput.ReadToEnd();
+            p.WaitForExit();
+            Assert.False(File.Exists(marker), signal);
+        }
+    }
+
+    [Fact]
+    public void NamesThatDifferOnlyInCaseAreDifferentFolders()
+    {
+        var cls = Classification.Unclassified;
+        var root = new ScanNode("/", "/", true, cls);
+        var upper = new ScanNode("Cache", "/Cache", true, cls);
+        var lower = new ScanNode("cache", "/cache", true, cls);
+        root.Attach(upper);
+        root.Attach(lower);
+        Assert.Same(lower, TreeQueries.At("/cache", root));
+        lower.RemoveFromParent();
+        Assert.Null(TreeQueries.At("/cache", root));
+    }
+
+    [LinuxFact]
+    public void EmptyingTheTrashIsNoticedOnReturn()
+    {
+        var home = Path.Combine(Path.GetTempPath(), "warren-home-" + Guid.NewGuid().ToString("N"), "home", "alex");
+        var files = home + "/.local/share/Trash/files";
+        Directory.CreateDirectory(files);
+        File.WriteAllBytes(files + "/big", Enumerable.Repeat((byte)1, 60_000_000).ToArray());
+        var posted = new System.Collections.Concurrent.BlockingCollection<Action>();
+        void Next() { Assert.True(posted.TryTake(out var a, TimeSpan.FromSeconds(20))); a!(); }
+        var model = new AppModel(new PortablePlatform(), posted.Add, new Classifier("alex", home), home);
+        model.StartScan();
+        while (model.IsScanning) Next();
+        Assert.Contains(model.Suggestions, s => s.Id == "trash");
+
+        model.RefreshAfterReturning();
+        Assert.False(model.IsRescanningAnything, "nothing changed");
+        File.Delete(files + "/big");
+        model.RefreshAfterReturning();
+        Assert.True(model.IsRescanningAnything);
+        while (model.IsRescanningAnything) Next();
+        Assert.DoesNotContain(model.Suggestions, s => s.Id == "trash");
+        Directory.Delete(Path.GetFullPath(home + "/../.."), true);
     }
 }
 
