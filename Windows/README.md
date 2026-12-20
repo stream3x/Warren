@@ -38,6 +38,8 @@ Program Files and per-user apps are **Managed** on Windows: removing their folde
 
 ## Layout
 
+`Warren.Core` is shared: the [Linux app](../Linux/README.md) compiles most of it too, so run both test projects after changing it.
+
 | Part | File | Notes |
 | --- | --- | --- |
 | Scanner | `Warren.Core/Scanning/Scanner.cs`, `DirectoryLister.cs` | Reads each folder in one call with `GetFileInformationByHandleEx(FileIdBothDirectoryInfo)`: allocation sizes, times and file ids without opening files. Counts hard links once (WinSxS), never follows junctions or symbolic links, folds files under 1 MB into one node per folder. 4 parallel workers. |

@@ -1,0 +1,42 @@
+{
+  "strings": {
+    "%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.": "%@\n\nTerminale si apre e chiede la tua password. Gli elementi diventano tuoi e potrai spostarli nel Cestino.",
+    "Deleted files that a running app still has open.": "File eliminati che un'app in esecuzione tiene ancora aperti.",
+    "Include Protected Folders…": "Includi le cartelle protette…",
+    "Make Them Yours…": "Rendili tuoi…",
+    "Managed by the system's package manager.": "Gestito dal gestore di pacchetti del sistema.",
+    "Match System uses Light when the system is in light mode and Warren when it's in dark mode.": "«Come il sistema» usa Chiaro quando il sistema è in modalità chiara e Warren quando è in modalità scura.",
+    "None of it can be cleaned from Warren. Remove old snapshots in the app that made them.": "Niente di tutto questo si può pulire da Warren. Rimuovi le vecchie istantanee nell'app che le ha create.",
+    "Not even an administrator can read these. Nothing to do.": "Nemmeno un amministratore può leggerle. Non c'è nulla da fare.",
+    "Old package downloads": "Vecchi pacchetti scaricati",
+    "Only an administrator can look inside these. Include protected folders to count them.": "Solo un amministratore può vederne il contenuto. Includi le cartelle protette per contarle.",
+    "Open the Trash in your file manager and choose Empty Trash.": "Apri il Cestino nel gestore di file e scegli Svuota cestino.",
+    "Other accounts on this computer": "Altri account su questo computer",
+    "Other accounts' folders and some system folders are hidden from Warren, so the scan will miss some space. With an administrator's permission it can read their sizes too. It never changes anything in them, and never uploads anything.": "Le cartelle degli altri account e alcune cartelle di sistema sono nascoste a Warren, quindi alla scansione mancherà dello spazio. Con il permesso di un amministratore può leggerne anche la dimensione. Non vi modifica mai nulla e non carica mai nulla online.",
+    "Packages kept after they were installed. They are downloaded again if needed.": "Pacchetti conservati dopo l'installazione. Vengono scaricati di nuovo se servono.",
+    "Protected by the system": "Protette dal sistema",
+    "Protected folders stay hidden": "Le cartelle protette restano nascoste",
+    "Same as the System": "Come il sistema",
+    "Show in File Manager": "Mostra nel gestore di file",
+    "Snapshots, such as those made by Timeshift or Snapper.": "Istantanee, come quelle di Timeshift o Snapper.",
+    "Some folders are protected": "Alcune cartelle sono protette",
+    "System folders": "Cartelle di sistema",
+    "System logs": "Registri di sistema",
+    "Terminal couldn't be found on this computer.": "Nessun terminale trovato su questo computer.",
+    "The file system's own records.": "I dati interni del file system.",
+    "The folders Warren couldn't read, listed below.": "Le cartelle che Warren non ha potuto leggere, elencate sotto.",
+    "The journal keeps messages from the system and its services. This keeps the newest 200 MB.": "Il registro conserva i messaggi del sistema e dei suoi servizi. Restano i 200 MB più recenti.",
+    "The system didn't let Warren look inside them, so their size isn't in any total.": "Il sistema non ha permesso a Warren di vederne il contenuto, quindi la loro dimensione non è in nessun totale.",
+    "The system reports %@ in use; the scan found %@. The difference is space Warren can't see as files:": "Il sistema segnala %@ in uso; la scansione ha trovato %@. La differenza è spazio che Warren non può vedere come file:",
+    "This needs an administrator's password, which Terminal asks for.": "Serve la password di un amministratore, che Terminale ti chiederà.",
+    "Uninstall it with your software app or package manager.": "Disinstallalo con la tua app per il software o il gestore di pacchetti.",
+    "Warren didn't get an administrator's permission, so some folders stay hidden from the scan.": "Warren non ha ottenuto il permesso di un amministratore, quindi alcune cartelle restano nascoste alla scansione.",
+    "You can also change the language in your system's settings.": "Puoi anche cambiare la lingua nelle impostazioni del sistema."
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "one": "%lld elemento appartiene a un altro account, quindi Warren non può spostarlo.",
+      "other": "%lld elementi appartengono a un altro account, quindi Warren non può spostarli."
+    }
+  }
+}

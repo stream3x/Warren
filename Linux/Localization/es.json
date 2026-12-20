@@ -1,0 +1,42 @@
+{
+  "strings": {
+    "%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.": "%@\n\nTerminal se abre y te pide la contraseña. Así los elementos pasan a ser tuyos y podrás moverlos a la papelera.",
+    "Deleted files that a running app still has open.": "Archivos eliminados que una app en ejecución aún tiene abiertos.",
+    "Include Protected Folders…": "Incluir carpetas protegidas…",
+    "Make Them Yours…": "Hacerlos tuyos…",
+    "Managed by the system's package manager.": "Lo gestiona el gestor de paquetes del sistema.",
+    "Match System uses Light when the system is in light mode and Warren when it's in dark mode.": "«Igual que el sistema» usa Claro cuando el sistema está en modo claro y Warren cuando está en modo oscuro.",
+    "None of it can be cleaned from Warren. Remove old snapshots in the app that made them.": "Nada de esto se puede limpiar desde Warren. Elimina las instantáneas antiguas en la app que las creó.",
+    "Not even an administrator can read these. Nothing to do.": "Ni siquiera un administrador puede leerlas. No hay nada que hacer.",
+    "Old package downloads": "Descargas de paquetes antiguas",
+    "Only an administrator can look inside these. Include protected folders to count them.": "Solo un administrador puede ver su contenido. Incluye las carpetas protegidas para contarlas.",
+    "Open the Trash in your file manager and choose Empty Trash.": "Abre la papelera en tu gestor de archivos y elige Vaciar papelera.",
+    "Other accounts on this computer": "Otras cuentas de este ordenador",
+    "Other accounts' folders and some system folders are hidden from Warren, so the scan will miss some space. With an administrator's permission it can read their sizes too. It never changes anything in them, and never uploads anything.": "Las carpetas de otras cuentas y algunas del sistema están ocultas para Warren, así que el análisis no verá parte del espacio. Con el permiso de un administrador también puede leer su tamaño. Nunca cambia nada en ellas ni sube nada.",
+    "Packages kept after they were installed. They are downloaded again if needed.": "Paquetes conservados después de instalarlos. Se descargan de nuevo si hacen falta.",
+    "Protected by the system": "Protegidas por el sistema",
+    "Protected folders stay hidden": "Las carpetas protegidas siguen ocultas",
+    "Same as the System": "Igual que el sistema",
+    "Show in File Manager": "Mostrar en el gestor de archivos",
+    "Snapshots, such as those made by Timeshift or Snapper.": "Instantáneas, como las que crean Timeshift o Snapper.",
+    "Some folders are protected": "Algunas carpetas están protegidas",
+    "System folders": "Carpetas del sistema",
+    "System logs": "Registros del sistema",
+    "Terminal couldn't be found on this computer.": "No se encontró ningún terminal en este ordenador.",
+    "The file system's own records.": "Los registros propios del sistema de archivos.",
+    "The folders Warren couldn't read, listed below.": "Las carpetas que Warren no pudo leer, indicadas abajo.",
+    "The journal keeps messages from the system and its services. This keeps the newest 200 MB.": "El registro guarda mensajes del sistema y sus servicios. Se conservan los 200 MB más recientes.",
+    "The system didn't let Warren look inside them, so their size isn't in any total.": "El sistema no dejó que Warren viera su contenido, así que su tamaño no está en ningún total.",
+    "The system reports %@ in use; the scan found %@. The difference is space Warren can't see as files:": "El sistema indica %@ en uso; el análisis encontró %@. La diferencia es espacio que Warren no puede ver como archivos:",
+    "This needs an administrator's password, which Terminal asks for.": "Hace falta la contraseña de un administrador, que Terminal te pedirá.",
+    "Uninstall it with your software app or package manager.": "Desinstálalo con tu app de software o gestor de paquetes.",
+    "Warren didn't get an administrator's permission, so some folders stay hidden from the scan.": "Warren no obtuvo el permiso de un administrador, así que algunas carpetas siguen ocultas en el análisis.",
+    "You can also change the language in your system's settings.": "También puedes cambiar el idioma en los ajustes del sistema."
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "one": "%lld elemento pertenece a otra cuenta, así que Warren no puede moverlo.",
+      "other": "%lld elementos pertenecen a otra cuenta, así que Warren no puede moverlos."
+    }
+  }
+}

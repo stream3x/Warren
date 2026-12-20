@@ -1,0 +1,11 @@
+{
+  "strings": {
+    "See what's using your disk and what's safe to remove. DutyDesk Warren scans the whole startup disk, groups what it finds, labels each item Safe, Review or Managed, and only ever moves things to the Trash after you confirm.": "See what's using your disk and what's safe to remove. DutyDesk Warren scans the whole system drive, groups what it finds, labels each item Safe, Review or Managed, and only ever moves things to the Trash after you confirm."
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "one": "%lld item belongs to another account, so Warren can't move it.",
+      "other": "%lld items belong to another account, so Warren can't move them."
+    }
+  }
+}

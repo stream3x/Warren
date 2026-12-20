@@ -8,3 +8,6 @@ Scripts/signing.local
 Windows/**/bin/
 Windows/**/obj/
 Windows/publish/
+Linux/**/bin/
+Linux/**/obj/
+Linux/publish/

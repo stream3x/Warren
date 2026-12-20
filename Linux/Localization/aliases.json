@@ -1,0 +1,8 @@
+{
+  "Recycle Bin": "Trash",
+  "Moved %lld items to the Recycle Bin.": "Moved %lld items to the Trash.",
+  "Empty the Recycle Bin to free the rest.": "Empty the Trash to free the rest.",
+  "%lld items belong to the system or another account, so Windows needs an administrator to move them.": "%lld items belong to another account, so Warren can't move them.",
+  "Uninstall it from Settings › Apps › Installed apps.": "Uninstall it with your software app or package manager.",
+  "Managed by Windows.": "Managed by the system's package manager."
+}

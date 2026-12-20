@@ -8,6 +8,8 @@ A macOS app from [DutyDesk](https://dutydesk.pro/) that scans the whole startup 
 
 **On Windows?** There's a Windows version in [`Windows/`](Windows/README.md): the same app for Windows 10 and 11, built with .NET.
 
+**On Linux?** There's a Linux version in [`Linux/`](Linux/README.md): the same app for x64 and ARM, as a `.deb` or a `.tar.gz`.
+
 <details>
 <summary>In other languages</summary>
 

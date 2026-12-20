@@ -1,0 +1,41 @@
+{
+  "strings": {
+    "%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.": "%@\n\nターミナルが開き、パスワードの入力を求めます。項目の所有者があなたになり、ゴミ箱に入れられるようになります。",
+    "Deleted files that a running app still has open.": "実行中のアプリがまだ開いている、削除済みのファイル。",
+    "Include Protected Folders…": "保護されたフォルダを含める…",
+    "Make Them Yours…": "所有者を自分にする…",
+    "Managed by the system's package manager.": "システムのパッケージマネージャが管理しています。",
+    "Match System uses Light when the system is in light mode and Warren when it's in dark mode.": "「システムに合わせる」では、システムがライトモードのときは「ライト」、ダークモードのときはWarrenを使用します。",
+    "None of it can be cleaned from Warren. Remove old snapshots in the app that made them.": "Warrenから削除できるものはありません。古いスナップショットは、作成したアプリで削除してください。",
+    "Not even an administrator can read these. Nothing to do.": "管理者でも読み取れません。必要な操作はありません。",
+    "Old package downloads": "古いパッケージのダウンロード",
+    "Only an administrator can look inside these. Include protected folders to count them.": "中を見られるのは管理者だけです。サイズに含めるには、保護されたフォルダを含めてください。",
+    "Open the Trash in your file manager and choose Empty Trash.": "ファイルマネージャでゴミ箱を開き、「ゴミ箱を空にする」を選んでください。",
+    "Other accounts on this computer": "このコンピュータのほかのアカウント",
+    "Other accounts' folders and some system folders are hidden from Warren, so the scan will miss some space. With an administrator's permission it can read their sizes too. It never changes anything in them, and never uploads anything.": "ほかのアカウントのフォルダと一部のシステムフォルダはWarrenから見えないため、スキャンに含まれない領域があります。管理者の許可があれば、それらのサイズも読み取れます。中身を変更したり、何かをアップロードしたりすることはありません。",
+    "Packages kept after they were installed. They are downloaded again if needed.": "インストール後も残っているパッケージ。必要になれば再度ダウンロードされます。",
+    "Protected by the system": "システムにより保護",
+    "Protected folders stay hidden": "保護されたフォルダは非表示のままです",
+    "Same as the System": "システムと同じ",
+    "Show in File Manager": "ファイルマネージャで表示",
+    "Snapshots, such as those made by Timeshift or Snapper.": "TimeshiftやSnapperなどが作成したスナップショット。",
+    "Some folders are protected": "一部のフォルダは保護されています",
+    "System folders": "システムフォルダ",
+    "System logs": "システムログ",
+    "Terminal couldn't be found on this computer.": "このコンピュータにターミナルが見つかりませんでした。",
+    "The file system's own records.": "ファイルシステム自体の管理情報。",
+    "The folders Warren couldn't read, listed below.": "Warrenが読み取れなかったフォルダ(下に表示)。",
+    "The journal keeps messages from the system and its services. This keeps the newest 200 MB.": "ジャーナルにはシステムとサービスのメッセージが保存されます。最新の200 MBは残ります。",
+    "The system didn't let Warren look inside them, so their size isn't in any total.": "システムがWarrenに中身の確認を許可しなかったため、サイズはどの合計にも含まれていません。",
+    "The system reports %@ in use; the scan found %@. The difference is space Warren can't see as files:": "システムの報告では%@が使用中、スキャンで見つかったのは%@です。差はWarrenがファイルとして認識できない領域です:",
+    "This needs an administrator's password, which Terminal asks for.": "管理者のパスワードが必要です。ターミナルで入力を求められます。",
+    "Uninstall it with your software app or package manager.": "ソフトウェアアプリまたはパッケージマネージャでアンインストールしてください。",
+    "Warren didn't get an administrator's permission, so some folders stay hidden from the scan.": "管理者の許可が得られなかったため、一部のフォルダはスキャンに含まれません。",
+    "You can also change the language in your system's settings.": "言語はシステムの設定でも変更できます。"
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "other": "%lld個の項目は別のアカウントのものなので、Warrenでは移動できません。"
+    }
+  }
+}

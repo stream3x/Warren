@@ -12,6 +12,8 @@ namespace Warren;
 /// exactly as in the Mac app, whose Localizable.strings and .stringsdict files are read as they are.
 /// Windows-only text comes from Localization/&lt;language&gt;.json and wins over the Mac file, so a
 /// sentence about Finder or the Trash can say File Explorer or the Recycle Bin instead.
+/// The Linux app adds its own files on top, and aliases.json, which swaps a Windows sentence in the
+/// shared code for the one Linux uses.
 /// </summary>
 public static partial class L
 {
@@ -22,6 +24,7 @@ public static partial class L
     static Dictionary<string, string> strings = new();
     static Dictionary<string, Dictionary<string, string>> plurals = new();
     static Dictionary<string, Dictionary<string, string>> englishPlurals = new();
+    static Dictionary<string, string> aliases = new();
 
     /// <summary>The language in use, one of <see cref="Languages"/>.</summary>
     public static string Language { get; private set; } = "en";
@@ -39,12 +42,16 @@ public static partial class L
         plurals = new();
         englishPlurals = new();
         var asm = typeof(L).Assembly;
+        aliases = LoadAliases(asm);
         LoadMac(asm, "en", new(), englishPlurals);
-        LoadWindows(asm, "en", new(), englishPlurals);
+        LoadJson(asm, "win/en.json", new(), englishPlurals);
+        // English text can be reworded for Linux too; elsewhere the key is the English text.
+        LoadJson(asm, "linux/en.json", Language == "en" ? strings : new(), englishPlurals);
         if (Language != "en")
         {
             LoadMac(asm, Language, strings, plurals);
-            LoadWindows(asm, Language, strings, plurals);
+            LoadJson(asm, $"win/{Language}.json", strings, plurals);
+            LoadJson(asm, $"linux/{Language}.json", strings, plurals);
         }
     }
 
@@ -80,6 +87,7 @@ public static partial class L
     /// <summary>The translation of <paramref name="key"/> with its %@ and %lld filled in.</summary>
     public static string T(string key, params object[] args)
     {
+        key = aliases.GetValueOrDefault(key, key);
         if (plurals.TryGetValue(key, out var forms) || englishPlurals.TryGetValue(key, out forms))
         {
             var useEnglish = !plurals.ContainsKey(key);
@@ -93,9 +101,11 @@ public static partial class L
     }
 
     /// <summary>True when the key has a translation in the language in use (tests and the check script).</summary>
-    public static bool Has(string key) => Language == "en"
-        ? true
-        : strings.ContainsKey(key) || plurals.ContainsKey(key);
+    public static bool Has(string key)
+    {
+        key = aliases.GetValueOrDefault(key, key);
+        return Language == "en" || strings.ContainsKey(key) || plurals.ContainsKey(key);
+    }
 
     static int FirstNumber(string key)
     {
@@ -177,10 +187,16 @@ public static partial class L
         }
     }
 
-    static void LoadWindows(Assembly asm, string code, Dictionary<string, string> into,
-                            Dictionary<string, Dictionary<string, string>> pluralsInto)
+    static Dictionary<string, string> LoadAliases(Assembly asm)
     {
-        using var stream = asm.GetManifestResourceStream($"win/{code}.json");
+        using var stream = asm.GetManifestResourceStream("linux/aliases.json");
+        return stream is null ? new() : JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? new();
+    }
+
+    static void LoadJson(Assembly asm, string resource, Dictionary<string, string> into,
+                         Dictionary<string, Dictionary<string, string>> pluralsInto)
+    {
+        using var stream = asm.GetManifestResourceStream(resource);
         if (stream is null) return;
         using var doc = JsonDocument.Parse(stream);
         if (doc.RootElement.TryGetProperty("strings", out var s))

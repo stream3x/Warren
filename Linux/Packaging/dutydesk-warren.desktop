@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DutyDesk Warren
+GenericName=Disk Usage
+Comment=See what's using your disk and what's safe to remove
+Exec=dutydesk-warren
+Icon=dutydesk-warren
+Terminal=false
+Categories=System;Filesystem;
+Keywords=disk;space;storage;cleanup;cache;trash;
+StartupWMClass=dutydesk-warren
