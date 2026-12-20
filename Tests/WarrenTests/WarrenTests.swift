@@ -95,6 +95,43 @@ final class ClassifierTests: XCTestCase {
                        .developerCaches)
     }
 
+    /// npm, editor extensions and apps come with a package.json beside their node_modules and dist,
+    /// just like a project, but nothing can build them again.
+    func testInstalledToolsAreNotBuildOutput() {
+        for path in [
+            "/opt/homebrew/lib/node_modules/npm/node_modules",
+            "/opt/homebrew/Cellar/tool/1.0/libexec/node_modules",
+            "/Users/alex/.nvm/versions/node/v22.1.0/lib/node_modules/npm/node_modules",
+            "/Users/alex/actions-runner/externals/node20/lib/node_modules/npm/node_modules",
+            "/Users/alex/tools/node/lib/node_modules/corepack/dist",
+            "/Users/alex/.vscode/extensions/some.extension-1.0/node_modules",
+            "/Users/alex/.vscode/extensions/some.extension-1.0/dist",
+            "/Users/alex/.bun/install/global/node_modules",
+            "/Users/alex/Library/pnpm/global/5/node_modules",
+            "/Users/alex/Desktop/Editor.app/Contents/Resources/app/node_modules",
+        ] {
+            let result = classify(path, siblings: ["package.json"])
+            XCTAssertEqual(result.group, .other, path)
+            XCTAssertEqual(result.safety, .review, path)
+        }
+    }
+
+    func testProjectsInUnusualPlacesAreStillBuildOutput() {
+        for path in [
+            "/Users/alex/code/app/.claude/worktrees/fix/node_modules",
+            "/Users/alex/actions-runner/_work/app/app/node_modules",
+            "/Users/alex/Library/Mobile Documents/com~apple~CloudDocs/app/node_modules",
+            "/Users/alex/code/todo.app/dist",
+        ] {
+            XCTAssertEqual(classify(path, siblings: ["package.json"]).safety, .safe, path)
+        }
+    }
+
+    func testCachesInsideInstalledToolsAreStillSafe() {
+        XCTAssertEqual(classify("/opt/homebrew/lib/python3.14/__pycache__").safety, .safe)
+        XCTAssertEqual(classify("/Users/alex/.npm/_npx").group, .developerCaches)
+    }
+
     func testRootRules() {
         XCTAssertEqual(classify("/Applications").group, .applications)
         XCTAssertEqual(classify("/private").group, .system)
@@ -686,6 +723,37 @@ final class ScanArchiveTests: XCTestCase {
         XCTAssertEqual(restoredUsers.children[2].fileCount, 12)
         XCTAssertTrue(restoredUsers.children[2].parent === restoredUsers)
         XCTAssertEqual(archive.summary.size, 100)
+    }
+
+    /// Scans saved by 0.4.1 and earlier call npm's own files Safe.
+    func testOldSavedScansLoseTheWrongSafeLabel() throws {
+        func add(_ path: String, to root: ScanNode, buildOutputFrom label: String) -> ScanNode {
+            var node = root, inside = false
+            for name in path.split(separator: "/").map(String.init) {
+                if let next = node.children.first(where: { $0.name == name }) { node = next; continue }
+                inside = inside || node.path + "/" + name == label
+                node = self.node(name, in: node, size: 10, group: inside ? .buildOutput : .other,
+                                 safety: inside ? .safe : .review)
+            }
+            return node
+        }
+        let root = node("", in: nil, size: 100)
+        let npm = "/opt/homebrew/lib/node_modules/npm/node_modules"
+        let small = node("", in: add(npm + "/semver", to: root, buildOutputFrom: npm), size: 5,
+                         isDirectory: false, group: .buildOutput, safety: .safe)
+        small.isAggregate = true
+        let python = "/opt/homebrew/lib/python/__pycache__"
+        _ = add(python, to: root, buildOutputFrom: python)
+        let app = "/code/app/node_modules"
+        _ = add(app + "/react/node_modules/x", to: root, buildOutputFrom: app)
+
+        let tree = try XCTUnwrap(ScanArchive(root: root, date: Date(), unreadable: []).makeTree())
+        tree.walk { node in
+            let isSafe = node.path.hasPrefix(app) || node.path == python
+            XCTAssertEqual(node.group, isSafe ? .buildOutput : .other, node.path)
+            XCTAssertEqual(node.safety, isSafe ? .safe : .review, node.path)
+            return true
+        }
     }
 
     @MainActor func testWorktreeFlagIsSavedAndListedOnce() throws {

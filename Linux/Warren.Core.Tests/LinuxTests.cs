@@ -105,6 +105,35 @@ public class ClassifierTests
         Assert.Equal(CleanupGroup.BuildOutput, At("/home/alex/app/bin", null, "App.csproj").Group);
     }
 
+    /// <summary>
+    /// npm, editor extensions and apps come with a package.json beside their node_modules and
+    /// dist, just like a project, but nothing can build them again.
+    /// </summary>
+    [Theory]
+    [InlineData("/home/alex/.nvm/versions/node/v22.1.0/lib/node_modules/npm/node_modules")]
+    [InlineData("/home/alex/actions-runner/externals/node20/lib/node_modules/npm/node_modules")]
+    [InlineData("/home/alex/tools/node/lib/node_modules/corepack/dist")]
+    [InlineData("/home/alex/.vscode/extensions/some.extension-1.0/node_modules")]
+    [InlineData("/home/alex/.vscode/extensions/some.extension-1.0/dist")]
+    [InlineData("/home/alex/.bun/install/global/node_modules")]
+    [InlineData("/home/alex/VSCode-linux-x64/resources/app/node_modules")]
+    public void InstalledToolsAreNotBuildOutput(string path)
+    {
+        var cls = At(path, null, "package.json");
+        Assert.Equal((CleanupGroup.Other, Safety.Review), (cls.Group, cls.Safety));
+    }
+
+    [Theory]
+    [InlineData("/home/alex/app/.claude/worktrees/fix/node_modules")]
+    [InlineData("/home/alex/actions-runner/_work/app/app/node_modules")]
+    [InlineData("/srv/app/dist")]
+    public void ProjectsInUnusualPlacesAreStillBuildOutput(string path) =>
+        Assert.Equal(Safety.Safe, At(path, null, "package.json").Safety);
+
+    [Fact]
+    public void CachesInsideInstalledToolsAreStillSafe() =>
+        Assert.Equal(Safety.Safe, At("/home/alex/.pyenv/versions/3.14/lib/__pycache__").Safety);
+
     [Fact]
     public void FoldersNamedInAnotherLanguage()
     {
