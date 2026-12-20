@@ -151,6 +151,8 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // The user may have just granted Full Disk Access in System Settings.
             model.refreshPermissions()
+            // Or emptied the Trash, or cleaned up in another app.
+            model.refreshAfterReturning()
         }
     }
 

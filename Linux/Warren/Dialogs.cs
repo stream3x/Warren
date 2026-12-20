@@ -67,15 +67,20 @@ public static class Dialogs
         Ask(owner, title, message, new Choice(L.T("OK"), IsDefault: true, IsCancel: true));
 
     /// <summary>Shows a command, and runs it in a terminal window if the person agrees.</summary>
-    public static async Task RunCommand(Window owner, string command, string explanation)
+    public static async Task RunCommand(Window owner, string command, string explanation, Func<long?> freeSpace, Action<long?> finished)
     {
         int answer = await Ask(owner, L.T("Run this command in Terminal?"), explanation,
             new Choice(L.T("Cancel"), IsCancel: true), new Choice(L.T("Run in Terminal"), IsDefault: true));
         if (answer != 1) return;
         try
         {
-            if (!LinuxPlatform.RunInTerminal(command))
-                await Tell(owner, L.T("Couldn't open Terminal"), L.T("Terminal couldn't be found on this computer."));
+            var before = freeSpace();
+            if (LinuxPlatform.RunInTerminal(command) is { } running)
+            {
+                await running;
+                finished(before);
+            }
+            else await Tell(owner, L.T("Couldn't open Terminal"), L.T("Terminal couldn't be found on this computer."));
         }
         catch (Exception e) { await Tell(owner, L.T("Couldn't open Terminal"), e.Message); }
     }

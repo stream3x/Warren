@@ -205,7 +205,7 @@ public sealed class SuggestionsView : ContentControl, IModelView
 
         if (s.HowTo is { } howTo)
         {
-            var instructions = new InstructionsView(howTo, window);
+            var instructions = new InstructionsView(howTo, window, model.CurrentFreeSpace, before => model.Rescan(s, before));
             instructions.Margin = new Thickness(0, 8, 0, 0);
             body.Children.Add(instructions);
         }
@@ -237,6 +237,13 @@ public sealed class SuggestionsView : ContentControl, IModelView
             menu.IsOpen = true;
         };
         buttons.Children.Add(more);
+        if (!s.IsSelectable)
+        {
+            var rescan = Ui.Button(L.T("Rescan"), () => model.Rescan(s), small: true);
+            rescan.IsEnabled = !model.IsScanning && !model.IsRescanning(s);
+            rescan.Margin = new Thickness(6, 0, 0, 0);
+            buttons.Children.Add(rescan);
+        }
         var showButton = Ui.Button(L.T("Show"), () => Show(s), L.T("Show these items in the map and list"), small: true);
         showButton.Margin = new Thickness(6, 0, 0, 0);
         buttons.Children.Add(showButton);
@@ -305,7 +312,9 @@ public sealed class SuggestionsView : ContentControl, IModelView
 /// <summary>How to clean up something Warren leaves to its own tools, with the command to copy or run.</summary>
 public sealed class InstructionsView : StackPanel
 {
-    public InstructionsView(Suggestion.Instructions howTo, Window owner)
+    /// <param name="freeSpace">Read just before the command starts.</param>
+    /// <param name="finished">Called when the command ends, with the free space from before it.</param>
+    public InstructionsView(Suggestion.Instructions howTo, Window owner, Func<long?> freeSpace, Action<long?> finished)
     {
         if (howTo.Command is { } command)
         {
@@ -326,7 +335,7 @@ public sealed class InstructionsView : StackPanel
             };
             var run = Ui.AccentButton(Ui.Row(5, Ui.Icon(Ui.GTerminal, Theme.OnAccent, 11),
                                              Ui.Text(howTo.CommandNeedsAdministrator ? L.T("Run as Administrator") : L.T("Run in PowerShell"), 12, Theme.OnAccent, FontWeights.Medium)),
-                () => Run(owner, command, howTo.CommandNeedsAdministrator), L.T("Open PowerShell and run this command"));
+                () => Run(owner, command, howTo.CommandNeedsAdministrator, freeSpace, finished), L.T("Open PowerShell and run this command"));
             run.Margin = new Thickness(6, 0, 0, 0);
             var buttons = Ui.Row(0, copy, run);
             buttons.HorizontalAlignment = HorizontalAlignment.Right;
@@ -345,14 +354,19 @@ public sealed class InstructionsView : StackPanel
         }
     }
 
-    static void Run(Window owner, string command, bool asAdministrator)
+    static async void Run(Window owner, string command, bool asAdministrator, Func<long?> freeSpace, Action<long?> finished)
     {
         int answer = Dialogs.Ask(owner, L.T("Run this command in PowerShell?"),
             L.T("%@\n\nPowerShell opens and runs it. It removes data, and you'll see its output and answer any question it asks.", command),
             new Dialogs.Choice(L.T("Cancel"), IsCancel: true),
             new Dialogs.Choice(asAdministrator ? L.T("Run as Administrator") : L.T("Run in PowerShell"), IsDefault: true));
         if (answer != 1) return;
-        try { WindowsPlatform.RunInPowerShell(command, asAdministrator); }
+        try
+        {
+            var before = freeSpace();
+            await WindowsPlatform.RunInPowerShell(command, asAdministrator);
+            finished(before);
+        }
         catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 1223) { /* the person said no to Windows' prompt */ }
         catch (Exception e) { Dialogs.Tell(owner, L.T("Couldn't open PowerShell"), e.Message); }
     }

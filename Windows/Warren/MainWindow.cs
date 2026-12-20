@@ -90,7 +90,12 @@ public sealed class MainWindow : Window
         Build();
         platform.OwnerWindow = () => new System.Windows.Interop.WindowInteropHelper(this).Handle;
         PreviewKeyDown += OnKey;
-        Activated += (_, _) => model.RefreshPermissions();
+        Activated += (_, _) =>
+        {
+            model.RefreshPermissions();
+            // The person may have emptied the trash or cleaned up in another app.
+            model.RefreshAfterReturning();
+        };
         Closing += (_, _) => SavePlacement();
         Closed += (_, _) => SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged;
         Loaded += (_, _) =>

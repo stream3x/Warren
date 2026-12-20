@@ -59,7 +59,7 @@
 "Dismiss" = "Закрыть";
 "Docker and VMs" = "Docker и ВМ";
 "Don't save" = "Не сохранять";
-"Done. Rescan in Warren to see the space you got back." = "Готово. Запустите повторное сканирование в Warren, чтобы увидеть освобождённое место.";
+"Done. Warren is updating to show the space you got back." = "Готово. Warren обновляется, чтобы показать освобождённое место.";
 "Downloads" = "Загрузки";
 "Each account's files are private. Sign in as that user to see how much space they use." = "Файлы каждой учётной записи приватны. Войдите как этот пользователь, чтобы узнать, сколько места они занимают.";
 "Empty the Trash" = "Очистить Корзину";

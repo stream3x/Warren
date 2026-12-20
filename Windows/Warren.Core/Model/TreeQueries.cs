@@ -156,6 +156,31 @@ public static class TreeQueries
         return node;
     }
 
+    static string Trimmed(string path) => path.TrimEnd(path.StartsWith('/') ? ['/'] : ['\\', '/']);
+
+    /// <summary>The folder or file at exactly this path, as the scan wrote it (Linux tells Cache from cache).</summary>
+    public static ScanNode? At(string path, ScanNode root)
+    {
+        path = Trimmed(path);
+        if (path == Trimmed(root.Path)) return root;
+        var node = root;
+        while (true)
+        {
+            var next = node.Children.FirstOrDefault(c => !c.IsAggregate
+                && (c.Path == path || (c.IsDirectory && path.StartsWith(Scanner.Join(c.Path, ""), StringComparison.Ordinal))));
+            if (next is null || next.Path == path) return next;
+            node = next;
+        }
+    }
+
+    /// <summary>The path of the folder a path is in.</summary>
+    public static string ParentPath(string path)
+    {
+        path = Trimmed(path);
+        int cut = path.StartsWith('/') ? path.LastIndexOf('/') : path.LastIndexOfAny(['\\', '/']);
+        return cut < 0 ? "" : path[..(cut + 1)];
+    }
+
     /// <summary>
     /// What most of a folder's bytes are, by group and by safety. A folder's own label can differ:
     /// AppData's Local is mostly Application data but holds caches too.

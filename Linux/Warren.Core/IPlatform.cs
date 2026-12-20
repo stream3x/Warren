@@ -13,6 +13,8 @@ public interface IPlatform
     void RecycleAsAdministrator(IReadOnlyList<(string Path, long Size)> items);
     /// <summary>Only "no such file" counts as missing. An item Warren isn't allowed to look at still exists.</summary>
     bool IsMissing(string path);
+    /// <summary>Where trashed items go, for when the scan ran before that folder existed.</summary>
+    IReadOnlyList<string> TrashFolders { get; }
     void Reveal(string path);
 }
 
@@ -25,6 +27,8 @@ public class PortablePlatform : IPlatform
     public virtual RecycleOutcome Recycle(string path, long size) => Trash.Move(path);
 
     public virtual void RecycleAsAdministrator(IReadOnlyList<(string Path, long Size)> items) { }
+
+    public virtual IReadOnlyList<string> TrashFolders => OperatingSystem.IsLinux() ? [Trash.HomeTrash] : [];
 
     public virtual bool IsMissing(string path) => OperatingSystem.IsLinux()
         ? Libc.Stat(path, out _) is Libc.ENOENT or Libc.ENOTDIR

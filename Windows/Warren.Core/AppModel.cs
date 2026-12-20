@@ -280,6 +280,8 @@ public sealed class AppModel
                     IsScanning = false;
                     Show(tree, unreadable, DateTime.Now, savedAt: null);
                     SaveCurrentScan();
+                    // Something was cleaned up while the scan ran, maybe after it passed that folder.
+                    RescanPending();
                 });
             }
             catch (OperationCanceledException) { }
@@ -290,6 +292,7 @@ public sealed class AppModel
                     if (!ReferenceEquals(scanCancel, cancel)) return;
                     IsScanning = false;
                     StatusMessage = L.T("The scan stopped: %@", e.Message);
+                    RescanPending();
                 });
             }
         });
@@ -301,6 +304,183 @@ public sealed class AppModel
         scanCancel = null;
         IsScanning = false;
         Notify(ModelChange.Status);
+        RescanPending();
+    }
+
+    // MARK: - Rescanning after a cleanup
+
+    /// <summary>Folders being scanned again after a cleanup.</summary>
+    readonly HashSet<string> rescanningPaths = new();
+    /// <summary>Cleaned up during a scan that may have passed them already; scanned again when it ends.</summary>
+    readonly HashSet<string> pendingPaths = new();
+    /// <summary>When a folder was last scanned on its own. Others: <see cref="ScannedAt"/>.</summary>
+    readonly Dictionary<string, DateTime> rescannedAt = new();
+
+    public bool IsRescanningAnything => rescanningPaths.Count > 0;
+    public bool IsRescanning(Suggestion s) => Places(s).Any(n => rescanningPaths.Contains(n.Path));
+
+    /// <summary>The folders and files that change when a suggestion is followed outside Warren.</summary>
+    public List<ScanNode> Places(Suggestion s)
+    {
+        if (Root is not { } root) return new();
+        var places = s.Group switch
+        {
+            // "System" is most of Windows; these cards are about a few folders in it.
+            CleanupGroup.System => s.Items,
+            { } group => TreeQueries.GroupRoots(group, root),
+            null => s.Items.Select(n => n.Parent).OfType<ScanNode>(),
+        };
+        return places.Where(n => !n.IsAggregate && !ReferenceEquals(n, root)).Distinct().ToList();
+    }
+
+    /// <summary>Free space right now, to compare with after a cleanup.</summary>
+    public long? CurrentFreeSpace()
+    {
+        RefreshVolume();
+        return Volume?.Available;
+    }
+
+    void RefreshVolume()
+    {
+        var now = VolumeInfo.Current(ScanRoot);
+        if (now == Volume) return;
+        Volume = now;
+        // The header and sidebar show it and redraw for the tree.
+        Notify(ModelChange.Tree);
+    }
+
+    public void Rescan(Suggestion s, long? freedSince = null) => Rescan(Places(s).Select(n => n.Path), freedSince);
+
+    void RescanPending()
+    {
+        if (IsScanning || pendingPaths.Count == 0) return;
+        var paths = pendingPaths.ToList();
+        pendingPaths.Clear();
+        Rescan(paths);
+    }
+
+    static bool Overlaps(string a, string b) => a == b || IsInside(a, b) || IsInside(b, a);
+    static bool IsInside(string path, string folder) => path.StartsWith(Scanner.Join(folder, ""), StringComparison.Ordinal);
+
+    /// <summary>
+    /// Scans only these folders and files again and updates the map, suggestions and free space.
+    /// With <paramref name="freedSince"/> (the free space earlier), also says how much was freed.
+    /// </summary>
+    public void Rescan(IEnumerable<string> paths, long? freedSince = null)
+    {
+        RefreshVolume();
+        if (Root is not { } root) return;
+        var wanted = paths.ToHashSet();
+        if (IsScanning) { pendingPaths.UnionWith(wanted); return; }
+        var targets = new List<(string Path, Classification Inherited, bool AtTop)>();
+        foreach (var path in wanted)
+        {
+            // Being scanned now, perhaps from before this change: again afterwards.
+            if (rescanningPaths.Any(p => Overlaps(p, path))) { pendingPaths.Add(path); continue; }
+            // Inside another one on the list, which covers it.
+            if (wanted.Any(p => IsInside(path, p))) continue;
+            if (TreeQueries.At(TreeQueries.ParentPath(path), root) is { IsDirectory: true } parent)
+                targets.Add((path, parent.Classification, ReferenceEquals(parent, root)));
+        }
+        if (targets.Count == 0) return;
+        rescanningPaths.UnionWith(targets.Select(t => t.Path));
+        Notify(ModelChange.Suggestions);
+
+        var started = DateTime.Now;
+        Task.Run(() =>
+        {
+            var results = targets.Select(t =>
+            {
+                try { return (t.Path, Result: new Scanner(_ => { }, classifier).Rescan(t.Path, t.Inherited, t.AtTop)); }
+                catch (Exception) { return (t.Path, Result: (Scanner.RescanOutcome.Unknown, null, new List<string>())); }
+            }).ToList();
+            post(() =>
+            {
+                rescanningPaths.ExceptWith(targets.Select(t => t.Path));
+                Volume = VolumeInfo.Current(ScanRoot);
+                // A full scan replaced the tree meanwhile: it's newer than these results.
+                if (ReferenceEquals(Root, root))
+                {
+                    foreach (var (path, (outcome, node, blocked)) in results)
+                    {
+                        rescannedAt[path] = started;
+                        if (outcome != Scanner.RescanOutcome.Unknown) Replace(path, node, blocked);
+                    }
+                    FinishRescan(root);
+                    if (freedSince is { } before && Volume is { } v && v.Available > before)
+                        statusMessage = L.T("%@ freed now.", Bytes.Format(v.Available - before));
+                }
+                Notify(ModelChange.All & ~ModelChange.SavedScans);
+                RescanPending();
+            });
+        });
+    }
+
+    /// <summary>Swaps an item in the tree for its newly scanned self, or takes it out when it's gone (null).</summary>
+    void Replace(string path, ScanNode? node, List<string> blocked)
+    {
+        if (Root is not { } root || TreeQueries.At(TreeQueries.ParentPath(path), root) is not { } parent) return;
+        var old = TreeQueries.At(path, root);
+        // Scanned with an administrator's rights earlier and closed to us now: that isn't freed space.
+        if (node is { IsUnreadable: true } && old is { IsUnreadable: false }) return;
+        Unreadable = Unreadable.Where(p => p != path && !IsInside(p, path)).Concat(blocked).ToList();
+        old?.RemoveFromParent();
+        if (node is not null) parent.Attach(node);
+    }
+
+    /// <summary>Points the map, selection and history at the new nodes, then rebuilds everything shown.</summary>
+    void FinishRescan(ScanNode root)
+    {
+        ScanNode? Current(ScanNode n) => ReferenceEquals(n.Root, root) ? n
+            : TreeQueries.At(n.Path, root) is { } now && now.IsDirectory == n.IsDirectory ? now : null;
+
+        var selected = selection.Keys.Select(Current).OfType<ScanNode>().Where(CanSelect).ToList();
+        selection.Clear();
+        foreach (var n in selected) selection[n] = n;
+        LockedItems = LockedItems.Select(Current).OfType<ScanNode>().ToList();
+        foreach (var stack in new[] { backStack, forwardStack })
+        {
+            var live = stack.Select(Current).OfType<ScanNode>().ToList();
+            stack.Clear();
+            stack.AddRange(live);
+        }
+        if (focus is { } shown && !ReferenceEquals(shown.Root, root))
+        {
+            // The folder shown was scanned again: stay in it, or in the nearest one still there.
+            var path = shown.Path;
+            var place = TreeQueries.At(path, root);
+            while (place is not { IsDirectory: true } && path.Length > 0)
+            {
+                path = TreeQueries.ParentPath(path);
+                place = TreeQueries.At(path, root);
+            }
+            focus = place ?? root;
+        }
+        RecomputeTotals();
+        if (SidebarSelection.Kind == SidebarItem.Kinds.Suggestion && ShownSuggestion is null)
+        {
+            sidebarSelection = SidebarItem.All;
+            RefreshList();
+        }
+        SaveCurrentScan();
+    }
+
+    /// <summary>
+    /// Back in Warren: free space may have changed, and so may the folders whose cleanup happens
+    /// elsewhere (emptying the Recycle Bin, deleting a backup). Only changed ones are scanned.
+    /// </summary>
+    public void RefreshAfterReturning()
+    {
+        RefreshVolume();
+        if (ScannedAt is not { } scannedAt || IsScanning) return;
+        bool Changed(ScanNode n, DateTime since) => platform.IsMissing(n.Path) || File.GetLastWriteTime(n.Path) > since;
+        var changed = Suggestions.Where(s => !s.IsSelectable).SelectMany(Places).Distinct().Where(n =>
+        {
+            var since = rescannedAt.GetValueOrDefault(n.Path, scannedAt);
+            // Emptying the bin changes the folders in it (one per account, or "files"), not the bin itself.
+            return Changed(n, since) || (n.Group == CleanupGroup.Trash && n.Children.Any(c => c.IsDirectory && Changed(c, since)));
+        }).Select(n => n.Path).ToList();
+        if (changed.Count > 0) Rescan(changed);
     }
 
     /// <summary>Puts a scan on screen, fresh or loaded from disk.</summary>
@@ -317,6 +497,7 @@ public sealed class AppModel
         try { Focus = tree; } finally { isMovingThroughHistory = false; }
         backStack.Clear();
         forwardStack.Clear();
+        rescannedAt.Clear();
         RecomputeTotals();
         Notify(ModelChange.All);
     }
@@ -681,7 +862,7 @@ public sealed class AppModel
         // Something selected may be gone already (saved scans can be old): say so and change nothing.
         if (!SelectionStillExists()) return;
         long before = Volume?.Available ?? 0;
-        int moved = 0;
+        var moved = new List<string>();
         var locked = new List<ScanNode>();
         var failures = new List<string>();
 
@@ -691,7 +872,7 @@ public sealed class AppModel
             {
                 case RecycleOutcome.Moved:
                     node.RemoveFromParent();
-                    moved++;
+                    moved.Add(node.Path);
                     break;
                 case RecycleOutcome.NeedsAdministrator:
                     // Items owned by the system or another account: Windows needs an administrator's OK.
@@ -731,11 +912,11 @@ public sealed class AppModel
             {
                 IsMovingAsAdministrator = false;
                 // Whatever is gone now was moved; the rest stays (the person said no, or it failed).
-                int moved = 0;
+                var moved = new List<string>();
                 var left = new List<ScanNode>();
                 foreach (var node in items)
                 {
-                    if (platform.IsMissing(node.Path)) { node.RemoveFromParent(); moved++; }
+                    if (platform.IsMissing(node.Path)) { node.RemoveFromParent(); moved.Add(node.Path); }
                     else left.Add(node);
                 }
                 LockedItems = left;
@@ -744,8 +925,9 @@ public sealed class AppModel
         });
     }
 
-    void FinishRecycling(int moved, long before, List<string> failures)
+    void FinishRecycling(List<string> paths, long before, List<string> failures)
     {
+        int moved = paths.Count;
         Volume = VolumeInfo.Current(ScanRoot);
         if (moved > 0)
         {
@@ -772,6 +954,9 @@ public sealed class AppModel
             parts.Add(L.T("Couldn't move: %@.", ListFormat(failures.Take(3).ToList())));
         statusMessage = parts.Count == 0 ? null : string.Join(" ", parts);
         Notify(ModelChange.All);
+        // The Recycle Bin grew, and running apps may already have made their caches again.
+        if (moved > 0 && Root is { } root)
+            Rescan(paths.Concat(TreeQueries.GroupRoots(CleanupGroup.Trash, root).Select(n => n.Path)).Concat(platform.TrashFolders));
     }
 
     /// <summary>"a, b and c" in the language in use.</summary>

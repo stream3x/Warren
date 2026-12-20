@@ -132,7 +132,7 @@ public sealed class SuggestionsView(AppModel model, MainWindow window) : Content
                     icon.Margin(0, 0, 8).Docked(Dock.Left),
                     Ui.Text(s.Title, 13.5, Skin.Text, FontWeight.SemiBold, wrap: true)),
             Ui.Text(s.Detail, 12.5, Skin.SecondaryText, wrap: true).Margin(0, 6));
-        if (s.HowTo is { } howTo) body.Children.Add(Instructions(howTo).Margin(0, 8));
+        if (s.HowTo is { } howTo) body.Children.Add(Instructions(s, howTo).Margin(0, 8));
 
         // The biggest items, one line each, behind a "What's inside" disclosure.
         var items = s.Items.OrderByDescending(n => n.Size).ToList();
@@ -153,6 +153,12 @@ public sealed class SuggestionsView(AppModel model, MainWindow window) : Content
         more.Width = 28;
         more.Height = 26;
         buttons.Children.Add(more);
+        if (!s.IsSelectable)
+        {
+            var rescan = Ui.Button(L.T("Rescan"), () => model.Rescan(s), small: true);
+            rescan.IsEnabled = !model.IsScanning && !model.IsRescanning(s);
+            buttons.Children.Add(rescan);
+        }
         buttons.Children.Add(Ui.Button(L.T("Show"), () => Show(s), L.T("Show these items in the map and list"), small: true));
         if (s.IsSelectable)
         {
@@ -215,7 +221,7 @@ public sealed class SuggestionsView(AppModel model, MainWindow window) : Content
     // MARK: - Instructions
 
     /// <summary>How to clean up something Warren leaves to its own tools, with the command to copy or run.</summary>
-    StackPanel Instructions(Suggestion.Instructions howTo)
+    StackPanel Instructions(Suggestion s, Suggestion.Instructions howTo)
     {
         var panel = Ui.Column(6);
         if (howTo.Command is { } command)
@@ -234,7 +240,8 @@ public sealed class SuggestionsView(AppModel model, MainWindow window) : Content
             }, L.T("Copy the command"), small: true);
             var run = Ui.AccentButton(Ui.Row(5, Ui.Icon(Icons.Terminal, Skin.OnAccent, 14), Ui.Text(L.T("Run in Terminal"), 12, Skin.OnAccent, FontWeight.Medium)),
                 () => _ = Dialogs.RunCommand(window, command,
-                    L.T("%@\n\nTerminal opens and runs it. It removes data, and you'll see its output and answer any question it asks.", command)),
+                    L.T("%@\n\nTerminal opens and runs it. It removes data, and you'll see its output and answer any question it asks.", command),
+                    model.CurrentFreeSpace, before => model.Rescan(s, before)),
                 L.T("Open Terminal and run this command"));
             var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Children = { copy.Margin(0, 8, 6), run.Margin(0, 8) } };
             panel.Children.Add(new Border

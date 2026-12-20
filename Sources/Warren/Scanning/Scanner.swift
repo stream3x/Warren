@@ -107,10 +107,27 @@ final class Scanner: @unchecked Sendable {
         return (rootNode, unreadable)
     }
 
+    /// Scans one folder again, on its own. The result has no parent yet; the caller puts it in
+    /// the tree. Nil when the folder is gone, or sits on another disk than `root`.
+    /// Hard links to files outside this folder can't be seen here, so those count in full
+    /// until the next full scan.
+    func rescan(_ url: URL, inheriting inherited: Classification,
+                root: URL = Scanner.defaultRoot) -> (ScanNode, [String])? {
+        guard let device = Self.statInfo(root.path)?.device,
+              Self.statInfo(url.path)?.device == device,
+              let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+              values.isDirectory == true, values.isSymbolicLink != true else { return nil }
+        let names = (try? FileManager.default.contentsOfDirectory(
+            atPath: url.deletingLastPathComponent().path)) ?? []
+        let cls = classifier.classify(path: display(url.path), name: url.lastPathComponent,
+                                      isDirectory: true, siblings: Set(names), inherited: inherited)
+        return (scanFolder(url, classification: cls, parent: nil, device: device), unreadable)
+    }
+
     // MARK: - Walking
 
     private func scanFolder(_ url: URL, classification: Classification,
-                            parent: ScanNode, device: Int32) -> ScanNode {
+                            parent: ScanNode?, device: Int32) -> ScanNode {
         let node = ScanNode(name: url.lastPathComponent, path: display(url.path), url: url,
                             isDirectory: true, classification: classification)
         node.parent = parent

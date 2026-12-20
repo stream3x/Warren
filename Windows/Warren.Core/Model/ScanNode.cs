@@ -187,6 +187,20 @@ public sealed class ScanNode
         Parent = null;
     }
 
+    /// <summary>Put a detached node under this one and add its size to every ancestor.</summary>
+    public void Attach(ScanNode child)
+    {
+        child.Parent = this;
+        Children.Add(child);
+        SortChildren();
+        for (ScanNode? n = this; n is not null; n = n.Parent)
+        {
+            n.Size += child.Size;
+            n.FileCount += child.FileCount;
+            n.NoteAccess(child.LastAccess);
+        }
+    }
+
     /// <summary>Depth-first walk. Return false from <paramref name="visit"/> to skip a node's children.</summary>
     public void Walk(Func<ScanNode, bool> visit)
     {

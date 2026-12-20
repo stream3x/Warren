@@ -92,7 +92,12 @@ public sealed class MainWindow : Window
         Build();
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
-        Activated += (_, _) => model.RefreshPermissions();
+        Activated += (_, _) =>
+        {
+            model.RefreshPermissions();
+            // The person may have emptied the trash or cleaned up in another app.
+            model.RefreshAfterReturning();
+        };
         PositionChanged += (_, _) => NotePlacement();
         Resized += (_, _) => NotePlacement();
         Closing += (_, _) => SavePlacement();

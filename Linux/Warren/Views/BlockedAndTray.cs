@@ -179,6 +179,7 @@ public sealed class SelectionTray : Border, IModelView
     {
         var command = TerminalCommand.TakeOwnership(paths);
         _ = Dialogs.RunCommand(owner, command,
-            L.T("%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.", command));
+            L.T("%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.", command),
+            model.CurrentFreeSpace, _ => model.Rescan(paths));
     }
 }

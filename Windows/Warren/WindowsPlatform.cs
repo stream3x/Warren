@@ -319,16 +319,27 @@ public sealed class WindowsPlatform : PortablePlatform
         catch (Exception) { }
     }
 
-    /// <summary>Opens a PowerShell window that runs <paramref name="command"/>, as administrator if asked.</summary>
-    public static void RunInPowerShell(string command, bool asAdministrator)
+    /// <summary>
+    /// Opens a PowerShell window that runs <paramref name="command"/>, as administrator if asked.
+    /// The task ends when the command does, or when its window is closed.
+    /// </summary>
+    public static Task RunInPowerShell(string command, bool asAdministrator)
     {
-        var script = TerminalCommand.WriteScript(command);
+        var marker = CommandMarker.Create();
+        var script = TerminalCommand.WriteScript(command, marker);
         var info = new ProcessStartInfo("powershell.exe")
         {
             UseShellExecute = true,
             ArgumentList = { "-NoProfile", "-NoExit", "-ExecutionPolicy", "Bypass", "-File", script },
         };
         if (asAdministrator) info.Verb = "runas";
-        Process.Start(info);
+        Process? window;
+        try { window = Process.Start(info); }
+        catch (Exception) { CommandMarker.Delete(marker); throw; }
+        return CommandMarker.WaitAsync(marker, () =>
+        {
+            // Windows may not let us ask about a window that runs as administrator.
+            try { return window?.HasExited == true; } catch (Exception) { return false; }
+        });
     }
 }

@@ -372,6 +372,148 @@ final class TerminalCommandTests: XCTestCase {
         check.waitUntilExit()
         XCTAssertEqual(check.terminationStatus, 0)
     }
+
+    /// Runs the real script and waits for the notification that starts the rescan.
+    @MainActor private func runToEnd(_ command: String) async throws {
+        let id = UUID().uuidString
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("warren-test-\(id).zsh")
+        let script = TerminalCommand.script(for: command, notification: "warren-test.\(id)")
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        let finished = expectation(description: "finished")
+        TerminalCommand.observeOnce("warren-test.\(id)") { finished.fulfill() }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = [url.path]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        await fulfillment(of: [finished], timeout: 10)
+    }
+
+    @MainActor func testScriptReportsWhenItEnds() async throws {
+        try await runToEnd("true")
+    }
+
+    @MainActor func testScriptReportsWhenItIsInterrupted() async throws {
+        try await runToEnd("kill -INT $$")
+    }
+
+    @MainActor func testScriptReportsWhenItsWindowIsClosed() async throws {
+        try await runToEnd("kill -HUP $$")
+    }
+}
+
+@MainActor
+final class RescanTests: XCTestCase {
+    private var base: URL!
+
+    override func setUpWithError() throws {
+        // Listing a folder gives /private/var paths, so start from one.
+        let temporary = FileManager.default.temporaryDirectory.path
+        base = URL(fileURLWithPath: temporary.hasPrefix("/var/") ? "/private" + temporary : temporary)
+            .appendingPathComponent("warren-rescan-\(UUID())")
+        try write("cache/sub/big", 4_000_000)
+        try write("cache/other", 2_000_000)
+        try write("keep/file", 3_000_000)
+    }
+
+    override func tearDown() { try? FileManager.default.removeItem(at: base) }
+
+    private func write(_ path: String, _ size: Int) throws {
+        let url = base.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(repeating: 1, count: size).write(to: url)
+    }
+
+    /// `scannedAt` stays nil, so nothing is written to the saved scans.
+    private func scannedModel() async -> AppModel {
+        let model = AppModel()
+        model.root = await Scanner(root: base) { _ in }.scan(root: base).0
+        model.focus = model.root
+        return model
+    }
+
+    private func rescan(_ model: AppModel, _ paths: String...) async throws {
+        model.rescan(paths.map { base.appendingPathComponent($0) })
+        XCTAssertFalse(model.rescanningPaths.isEmpty)
+        for _ in 0..<500 where !model.rescanningPaths.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(model.rescanningPaths.isEmpty)
+    }
+
+    private func node(_ path: String, in model: AppModel) -> ScanNode? {
+        AppModel.folder(at: base.appendingPathComponent(path), in: model.root!)
+    }
+
+    func testOnlyTheGivenFolderIsScannedAgain() async throws {
+        let model = await scannedModel()
+        let root = model.root!, keep = node("keep", in: model)!
+        let before = root.size, sub = node("cache/sub", in: model)!.size
+        try FileManager.default.removeItem(at: base.appendingPathComponent("cache/sub"))
+        try write("keep/new", 5_000_000)
+
+        try await rescan(model, "cache", "cache/sub")
+        XCTAssertEqual(root.size, before - sub)
+        XCTAssertEqual(root.size, root.children.reduce(0) { $0 + $1.size })
+        XCTAssertTrue(node("keep", in: model) === keep, "other folders are left alone")
+        XCTAssertEqual(model.totals[.all], root.size)
+    }
+
+    func testGoneFolderIsTakenOutAndARecreatedOneComesBack() async throws {
+        let model = await scannedModel()
+        let before = model.root!.size
+        try FileManager.default.removeItem(at: base.appendingPathComponent("cache"))
+        try await rescan(model, "cache")
+        XCTAssertNil(node("cache", in: model))
+
+        try write("cache/other", 2_000_000)
+        try await rescan(model, "cache")
+        XCTAssertNotNil(node("cache", in: model))
+        XCTAssertLessThan(model.root!.size, before)
+    }
+
+    /// The real root is /System/Volumes/Data, but macOS lists its folders as /Users, /private…
+    func testWorksUnderTheDataVolume() async throws {
+        let data = URL(fileURLWithPath: "/System/Volumes/Data")
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: data.path + base.path))
+        for prefix in ["", data.path] {  // a fresh scan's paths, then a saved scan's
+            let model = AppModel()
+            let root = ScanNode(name: "Macintosh HD", path: "/", url: data,
+                                isDirectory: true, classification: .unclassified)
+            var parent = root, path = ""
+            for name in base.pathComponents.dropFirst() {
+                path += "/" + name
+                let child = ScanNode(name: name, path: path, url: URL(fileURLWithPath: prefix + path),
+                                     isDirectory: true, classification: .unclassified)
+                parent.attach(child)
+                parent = child
+            }
+            model.root = root
+            model.focus = parent
+            model.rescan([parent.url])
+            XCTAssertFalse(model.rescanningPaths.isEmpty)
+            for _ in 0..<500 where !model.rescanningPaths.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertGreaterThanOrEqual(root.size, 9_000_000)
+            XCTAssertEqual(model.focus?.path, base.path)
+            XCTAssertFalse(model.focus === parent)
+        }
+    }
+
+    func testMapAndSelectionFollowTheRescannedFolder() async throws {
+        let model = await scannedModel()
+        let sub = node("cache/sub", in: model)!
+        model.focus = sub
+        model.setSelected(sub, true)
+        try await rescan(model, "cache")
+        let new = node("cache/sub", in: model)!
+        XCTAssertFalse(new === sub)
+        XCTAssertTrue(model.focus === new)
+        XCTAssertEqual(model.effectiveSelection.map(ObjectIdentifier.init), [ObjectIdentifier(new)])
+
+        try FileManager.default.removeItem(at: base.appendingPathComponent("cache/sub"))
+        try await rescan(model, "cache")
+        XCTAssertTrue(model.focus === node("cache", in: model), "goes to the nearest folder still there")
+        XCTAssertTrue(model.effectiveSelection.isEmpty)
+    }
 }
 
 @MainActor

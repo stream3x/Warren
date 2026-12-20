@@ -241,7 +241,9 @@ private struct SuggestionCard: View {
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             if case .instructions(let text, let command) = suggestion.kind {
-                InstructionsView(text: text, command: command)
+                InstructionsView(text: text, command: command, freeSpace: model.currentFreeSpace) { before in
+                    model.rescan(suggestion, freedSince: before)
+                }
             }
             contents
             HStack(spacing: 8) {
@@ -261,6 +263,15 @@ private struct SuggestionCard: View {
                 .fixedSize()
                 .foregroundStyle(Theme.secondaryText)
                 .help("More options")
+                if !suggestion.kind.isSelectable {
+                    if model.isRescanning(suggestion) {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button("Rescan") { model.rescan(suggestion) }
+                            .buttonStyle(.bordered)
+                            .disabled(model.isScanning)
+                    }
+                }
                 Button("Show", action: show)
                     .buttonStyle(.bordered)
                     .help("Show these items in the map and list")
@@ -364,6 +375,10 @@ private struct ItemPeekRow: View {
 struct InstructionsView: View {
     let text: String
     var command: String?
+    /// Free space now, read just before the command starts.
+    var freeSpace: () -> Int64? = { nil }
+    /// Called when the command run in Terminal ends, with the free space from before it.
+    var onFinish: (Int64?) -> Void = { _ in }
     @State private var copied = false
     @State private var confirmingRun = false
     @State private var runError: String?
@@ -408,7 +423,8 @@ struct InstructionsView: View {
                 .confirmationDialog("Run this command in Terminal?", isPresented: $confirmingRun) {
                     Button("Run in Terminal") {
                         do {
-                            try TerminalCommand.run(command)
+                            let before = freeSpace()
+                            try TerminalCommand.run(command) { onFinish(before) }
                         } catch {
                             runError = error.localizedDescription
                         }

@@ -59,7 +59,7 @@
 "Dismiss" = "关闭";
 "Docker and VMs" = "Docker 和虚拟机";
 "Don't save" = "不存储";
-"Done. Rescan in Warren to see the space you got back." = "完成。在 Warren 中重新扫描,即可查看已回收的空间。";
+"Done. Warren is updating to show the space you got back." = "完成。Warren 正在更新,以显示已回收的空间。";
 "Downloads" = "下载";
 "Each account's files are private. Sign in as that user to see how much space they use." = "每个账户的文件均为私有。以该用户身份登录后,即可查看其占用的空间。";
 "Empty the Trash" = "清倒废纸篓";

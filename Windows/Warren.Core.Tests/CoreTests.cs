@@ -336,6 +336,145 @@ public class TerminalCommandTests
     }
 }
 
+public class RescanTests : IDisposable
+{
+    readonly string folder;
+    readonly AppModel model;
+    // Background work posts here; Settle runs it on the test's own thread, like a window would.
+    readonly System.Collections.Concurrent.BlockingCollection<Action> posted = new();
+
+    public RescanTests()
+    {
+        TestSetup.Once();
+        folder = Path.Combine(Path.GetTempPath(), "warren-rescan-" + Guid.NewGuid().ToString("N"));
+        Write("cache/sub/big", 4_000_000);
+        Write("cache/other", 2_000_000);
+        Write("keep/file", 3_000_000);
+        model = new AppModel(new PortablePlatform(), posted.Add, new Classifier("alex"), folder);
+        model.StartScan();
+        while (model.IsScanning) Next();
+    }
+
+    public void Dispose() => Directory.Delete(folder, recursive: true);
+
+    void Next()
+    {
+        Assert.True(posted.TryTake(out var action, TimeSpan.FromSeconds(20)), "nothing happened");
+        action!();
+    }
+
+    void Settle() { while (model.IsRescanningAnything) Next(); }
+
+    string At(string path) => Path.Combine([folder, .. path.Split('/')]);
+    ScanNode? Node(string path) => TreeQueries.At(At(path), model.Root!);
+
+    void Write(string path, int size)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(At(path))!);
+        File.WriteAllBytes(At(path), Enumerable.Repeat((byte)1, size).ToArray());
+    }
+
+    void Rescan(params string[] paths)
+    {
+        model.Rescan(paths.Select(At));
+        Assert.True(model.IsRescanningAnything);
+        Settle();
+    }
+
+    [Fact]
+    public void OnlyTheGivenFolderIsScannedAgain()
+    {
+        var keep = Node("keep");
+        long before = model.Root!.Size, sub = Node("cache/sub")!.Size;
+        Directory.Delete(At("cache/sub"), true);
+        Write("keep/new", 5_000_000);
+        Rescan("cache", "cache/sub");
+        Assert.Equal(before - sub, model.Root.Size);
+        Assert.Equal(model.Root.Size, model.Root.Children.Sum(n => n.Size));
+        Assert.Same(keep, Node("keep"));
+        Assert.Equal(model.Root.Size, model.Totals[SidebarItem.All]);
+    }
+
+    [Fact]
+    public void GoneItemsAreTakenOutAndRecreatedOnesComeBack()
+    {
+        Directory.Delete(At("cache"), true);
+        File.Delete(At("keep/file"));
+        Rescan("cache", "keep/file");
+        Assert.Null(Node("cache"));
+        Assert.Null(Node("keep/file"));
+        Assert.Equal(0, model.Root!.Size);
+
+        Write("cache/other", 2_000_000);
+        Write("keep/file", 1_500_000);
+        Rescan("cache", "keep/file");
+        Assert.Same(Node("cache"), Node("cache/other")!.Parent);
+        Assert.Equal(Node("keep")!.Size, Node("keep/file")!.Size);
+    }
+
+    [Fact]
+    public void MapAndSelectionFollowTheRescannedFolder()
+    {
+        var sub = Node("cache/sub")!;
+        model.Focus = sub;
+        model.SetSelected(sub, true);
+        Rescan("cache");
+        Assert.NotSame(sub, Node("cache/sub"));
+        Assert.Same(Node("cache/sub"), model.Focus);
+        Assert.Same(Node("cache/sub"), Assert.Single(model.EffectiveSelection));
+
+        Directory.Delete(At("cache/sub"), true);
+        Rescan("cache");
+        Assert.Same(Node("cache"), model.Focus);
+        Assert.Empty(model.EffectiveSelection);
+    }
+
+    [Fact]
+    public void ACleanupDuringARescanIsNotMissed()
+    {
+        model.Rescan([At("cache")]);
+        Directory.Delete(At("cache/sub"), true);
+        model.Rescan([At("cache/sub")]);
+        Settle();
+        Assert.Null(Node("cache/sub"));
+    }
+
+    [Fact]
+    public void SystemCardsOnlyRescanTheirOwnItems()
+    {
+        var item = Node("keep/file")!;
+        var card = new Suggestion { Id = "x", Title = "", Detail = "", Symbol = "", Safety = Safety.Managed, Group = CleanupGroup.System, Items = [item] };
+        Assert.Same(item, Assert.Single(model.Places(card)));
+    }
+
+    [Fact]
+    public void PathsAreFoundOnWindowsDrivesToo()
+    {
+        var b = Tree.Folder(@"C:\a\b", 10);
+        var a = Tree.Folder(@"C:\a", 10, null, b);
+        var root = Tree.Folder(@"C:\", 10, null, a);
+        Assert.Same(b, TreeQueries.At(@"C:\a\b", root));
+        Assert.Same(a, TreeQueries.At(TreeQueries.ParentPath(@"C:\a\b"), root));
+        Assert.Same(root, TreeQueries.At(TreeQueries.ParentPath(@"C:\a"), root));
+        Assert.Null(TreeQueries.At(@"C:\ab", root));
+    }
+
+    [Fact]
+    public async Task MarkerEndsTheWait()
+    {
+        var marker = CommandMarker.Create();
+        var wait = CommandMarker.WaitAsync(marker);
+        Assert.False(wait.IsCompleted);
+        File.Delete(marker);
+        await wait.WaitAsync(TimeSpan.FromSeconds(10));
+
+        marker = CommandMarker.Create();
+        await CommandMarker.WaitAsync(marker, () => true).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(File.Exists(marker));
+        Assert.Contains("finally { Remove-Item -LiteralPath 'C:\\it''s'", TerminalCommand.Script("x", @"C:\it's"));
+    }
+}
+
 public class LocalizationTests
 {
     [Fact]
