@@ -128,7 +128,8 @@ public sealed class Classifier
 
     /// <summary>
     /// Build-output folder names and the project files that must sit next to them.
-    /// An empty list means the name alone is enough. "*.csproj" matches any file with that extension.
+    /// An empty list means the name alone is enough: those are caches, remade wherever they are.
+    /// "*.csproj" matches any file with that extension.
     /// </summary>
     public static readonly Dictionary<string, string[]> BuildDirectories = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -201,12 +202,32 @@ public sealed class Classifier
         // Project build output, only inside ordinary folders (not inside caches or app data).
         if ((inherited.Group == CleanupGroup.Other || inherited.Group == CleanupGroup.Downloads)
             && BuildDirectories.TryGetValue(name, out var markers)
-            && (markers.Length == 0 || markers.Any(m => HasSibling(siblings, m))))
+            && (markers.Length == 0 || markers.Any(m => HasSibling(siblings, m)) && !IsInsideInstalledTool(path)))
         {
             return new(CleanupGroup.BuildOutput, Safety.Safe, true);
         }
 
         return inherited with { IsRuleMatch = false };
+    }
+
+    /// <summary>
+    /// Whether a folder is part of a tool or app that was installed, not a project you can build
+    /// again. npm, editor extensions and desktop apps come with their own package.json, node_modules
+    /// and dist: without those the tool stops working, and no build brings them back.
+    /// </summary>
+    public bool IsInsideInstalledTool(string path)
+    {
+        var folders = Components(path).SkipLast(1).ToArray();
+
+        static bool Same(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
+
+        // Packages inside node_modules were installed. A project's own node_modules is already
+        // labelled by the time the scanner goes inside it, so only tools' packages get here.
+        if (folders.Any(f => Same(f, "node_modules"))) return true;
+        // Electron apps unpacked by hand (Editor\resources\app).
+        if (folders.Zip(folders.Skip(1)).Any(p => Same(p.First, "resources") && Same(p.Second, "app"))) return true;
+        // Tools keep themselves in hidden folders in your user folder (.vscode, .bun), and Scoop in its own.
+        return folders.Length > 2 && Same(folders[0], "Users") && (folders[2].StartsWith('.') || Same(folders[2], "scoop"));
     }
 
     static bool HasSibling(ICollection<string> siblings, string marker)

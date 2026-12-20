@@ -79,8 +79,9 @@ public sealed class ScanArchive
     // MARK: - Archive to tree
 
     /// <summary>Rebuilds the tree. Returns null if the archive is damaged.</summary>
-    public ScanNode? MakeTree()
+    public ScanNode? MakeTree(Classifier? classifier = null)
     {
+        classifier ??= new Classifier();
         int count = Names.Count;
         if (count == 0 || new[] { Parents.Count, Sizes.Count, FileCounts.Count, LastAccess.Count,
                                   Groups.Count, Safeties.Count, Flags.Count }.Any(c => c != count))
@@ -118,8 +119,13 @@ public sealed class ScanArchive
             }
             var group = Groups[i] < groupCount ? (CleanupGroup)Groups[i] : CleanupGroup.Other;
             var safety = Safeties[i] < safetyCount ? (Safety)Safeties[i] : Safety.Review;
-            var node = new ScanNode(name, path, isDirectory,
-                                    new Classification(group, safety, (flag & Flag.RuleMatch) != 0))
+            var classification = new Classification(group, safety, (flag & Flag.RuleMatch) != 0);
+            // Warren up to 0.4.1 took installed tools, npm among them, for build output and saved them as Safe.
+            if (group == CleanupGroup.BuildOutput && parent is not null && parent.Group != CleanupGroup.BuildOutput
+                && !(Classifier.BuildDirectories.TryGetValue(name, out var markers) && markers.Length == 0)
+                && classifier.IsInsideInstalledTool(path))
+                classification = new(parent.Group, parent.Safety, false);
+            var node = new ScanNode(name, path, isDirectory, classification)
             {
                 Size = Sizes[i],
                 FileCount = FileCounts[i],

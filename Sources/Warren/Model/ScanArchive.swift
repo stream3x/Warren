@@ -111,9 +111,15 @@ struct ScanArchive: Codable {
             }
             let group = Int(groups[i]) < allGroups.count ? allGroups[Int(groups[i])] : .other
             let safety = Int(safeties[i]) < allSafeties.count ? allSafeties[Int(safeties[i])] : .review
+            var classification = Classification(group: group, safety: safety,
+                                                isRuleMatch: flag & Flag.ruleMatch != 0)
+            // Warren up to 0.4.1 took installed tools, npm among them, for build output and saved them as Safe.
+            if group == .buildOutput, let parent, parent.group != .buildOutput,
+               Classifier.buildDirectories[name]?.isEmpty != true, Classifier.isInsideInstalledTool(path) {
+                classification = Classification(group: parent.group, safety: parent.safety, isRuleMatch: false)
+            }
             let node = ScanNode(name: name, path: path, url: url, isDirectory: flag & Flag.directory != 0,
-                                classification: Classification(group: group, safety: safety,
-                                                               isRuleMatch: flag & Flag.ruleMatch != 0))
+                                classification: classification)
             node.size = sizes[i]
             node.fileCount = Int(fileCounts[i])
             node.lastAccess = lastAccess[i] > 0 ? Date(timeIntervalSince1970: lastAccess[i]) : nil

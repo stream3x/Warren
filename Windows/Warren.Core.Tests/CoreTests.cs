@@ -173,6 +173,33 @@ public class ClassifierTests
         Assert.Equal(CleanupGroup.Other, Classify(@"C:\tools\bin", null, "README.md").Group);
     }
 
+    /// <summary>
+    /// npm, editor extensions and apps come with a package.json beside their node_modules and
+    /// dist, just like a project, but nothing can build them again.
+    /// </summary>
+    [Theory]
+    [InlineData(@"C:\tools\nodejs\node_modules\npm\node_modules")]
+    [InlineData(@"C:\actions-runner\externals\node20\Node_Modules\npm\node_modules")]
+    [InlineData(@"C:\tools\nodejs\node_modules\corepack\dist")]
+    [InlineData(@"C:\Users\alex\scoop\apps\yarn\current\node_modules")]
+    [InlineData(@"C:\Users\alex\.vscode\extensions\some.extension-1.0\node_modules")]
+    [InlineData(@"C:\Users\alex\.vscode\extensions\some.extension-1.0\dist")]
+    [InlineData(@"C:\Users\alex\.bun\install\global\node_modules")]
+    [InlineData(@"C:\tools\Editor\resources\app\node_modules")]
+    public void InstalledToolsAreNotBuildOutput(string path) =>
+        Assert.Equal((CleanupGroup.Other, Safety.Review), Pair(Classify(path, null, "package.json")));
+
+    [Theory]
+    [InlineData(@"C:\code\app\.claude\worktrees\fix\node_modules")]
+    [InlineData(@"C:\actions-runner\_work\app\app\node_modules")]
+    [InlineData(@"C:\Users\alex\source\app\dist")]
+    public void ProjectsInUnusualPlacesAreStillBuildOutput(string path) =>
+        Assert.Equal(Safety.Safe, Classify(path, null, "package.json").Safety);
+
+    [Fact]
+    public void CachesInsideInstalledToolsAreStillSafe() =>
+        Assert.Equal(Safety.Safe, Classify(@"C:\Users\alex\.pyenv\versions\3.14\Lib\__pycache__").Safety);
+
     [Fact]
     public void BuildOutputIgnoredInsideCaches()
     {
@@ -612,6 +639,34 @@ public class ScanArchiveTests
         Assert.True(alex2.Children[1].IsAggregate);
         Assert.Equal(@"C:\Users\alex", alex2.Children[1].Path);
         Assert.Contains(ScanStore.Entries(), e => e.Path == path);
+    }
+
+    /// <summary>Scans saved by 0.4.1 and earlier call npm's own files Safe.</summary>
+    [Fact]
+    public void OldSavedScansLoseTheWrongSafeLabel()
+    {
+        var build = Tree.C(CleanupGroup.BuildOutput, Safety.Safe);
+        var small = new ScanNode("Smaller files (2)", @"C:\tools\node_modules\npm\node_modules", false, build)
+        { Size = 5, FileCount = 2, IsAggregate = true };
+        var npm = Tree.Folder(@"C:\tools\node_modules\npm\node_modules", 15, build,
+            Tree.Folder(@"C:\tools\node_modules\npm\node_modules\semver", 10, build), small);
+        var tools = Tree.Folder(@"C:\tools", 15, null, Tree.Folder(@"C:\tools\node_modules", 15, null,
+            Tree.Folder(@"C:\tools\node_modules\npm", 15, null, npm)));
+        var app = Tree.Folder(@"C:\app", 10, null, Tree.Folder(@"C:\app\node_modules", 10, build,
+            Tree.Folder(@"C:\app\node_modules\react", 10, build, Tree.Folder(@"C:\app\node_modules\react\node_modules", 10, build))));
+        var root = new ScanNode("Windows (C:)", @"C:\", true, Classification.Unclassified) { Size = 25 };
+        foreach (var top in new[] { tools, app }) { top.Parent = root; root.Children.Add(top); }
+
+        var loaded = new ScanArchive(root, DateTime.Now, []).MakeTree()!;
+
+        void Check(ScanNode node)
+        {
+            bool project = node.Path.StartsWith(@"C:\app\node_modules");
+            Assert.Equal(project ? (CleanupGroup.BuildOutput, Safety.Safe) : (CleanupGroup.Other, Safety.Review),
+                         (node.Group, node.Safety));
+            node.Children.ForEach(Check);
+        }
+        Check(loaded);
     }
 
     [Fact]

@@ -556,7 +556,7 @@ public sealed class AppModel
             try
             {
                 archive = ScanStore.Load(entry.Path);
-                tree = archive.MakeTree();
+                tree = archive.MakeTree(classifier);
             }
             catch (Exception) { }
             post(() =>

@@ -171,7 +171,8 @@ public sealed class Classifier
 
     /// <summary>
     /// Build-output folder names and the project files that must sit next to them.
-    /// An empty list means the name alone is enough. "*.csproj" matches any file with that extension.
+    /// An empty list means the name alone is enough: those are caches, remade wherever they are.
+    /// "*.csproj" matches any file with that extension.
     /// </summary>
     public static readonly Dictionary<string, string[]> BuildDirectories = new(StringComparer.Ordinal)
     {
@@ -265,10 +266,28 @@ public sealed class Classifier
         // Project build output, only inside ordinary folders (not inside caches or app data).
         if (inherited.Group is CleanupGroup.Other or CleanupGroup.Downloads
             && BuildDirectories.TryGetValue(name, out var markers)
-            && (markers.Length == 0 || markers.Any(m => HasSibling(siblings, m))))
+            && (markers.Length == 0 || markers.Any(m => HasSibling(siblings, m)) && !IsInsideInstalledTool(path)))
             return new(CleanupGroup.BuildOutput, Safety.Safe, true);
 
         return inherited with { IsRuleMatch = false };
+    }
+
+    /// <summary>
+    /// Whether a folder is part of a tool or app that was installed, not a project you can build
+    /// again. npm, editor extensions and desktop apps come with their own package.json, node_modules
+    /// and dist: without those the tool stops working, and no build brings them back.
+    /// </summary>
+    public bool IsInsideInstalledTool(string path)
+    {
+        var folders = Components(path).SkipLast(1).ToArray();
+
+        // Packages inside node_modules were installed. A project's own node_modules is already
+        // labelled by the time the scanner goes inside it, so only tools' packages get here.
+        if (folders.Contains("node_modules")) return true;
+        // Electron apps unpacked by hand (VSCode-linux-x64/resources/app).
+        if (folders.Zip(folders.Skip(1)).Any(p => p is ("resources", "app"))) return true;
+        // Tools keep themselves in hidden folders in your home (.nvm, .vscode, .bun).
+        return path.StartsWith(Home + "/.", StringComparison.Ordinal) && path.IndexOf('/', Home.Length + 2) > 0;
     }
 
     static bool HasSibling(ICollection<string> siblings, string marker) => marker.StartsWith("*.")

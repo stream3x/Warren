@@ -30,6 +30,7 @@ struct Classifier: Sendable {
         ".gradle/caches": (.developerCaches, .safe),
         ".gradle/wrapper/dists": (.developerCaches, .safe),
         ".npm/_cacache": (.developerCaches, .safe),
+        ".npm/_npx": (.developerCaches, .safe),
         ".konan": (.developerCaches, .safe),
         ".cocoapods": (.developerCaches, .safe),
         ".cargo/registry": (.developerCaches, .safe),
@@ -67,7 +68,7 @@ struct Classifier: Sendable {
     ]
 
     /// Build-output folder names and the project files that must sit next to them.
-    /// An empty list means the name alone is enough.
+    /// An empty list means the name alone is enough: those are caches, remade wherever they are.
     static let buildDirectories: [String: [String]] = [
         "node_modules": ["package.json"],
         ".next": ["package.json"],
@@ -110,10 +111,31 @@ struct Classifier: Sendable {
         // Project build output, only inside ordinary folders (not inside caches or app data).
         if inherited.group == .other || inherited.group == .downloads,
            let markers = Self.buildDirectories[name],
-           markers.isEmpty || markers.contains(where: { siblings.contains($0) }) {
+           markers.isEmpty || markers.contains(where: { siblings.contains($0) })
+               && !Self.isInsideInstalledTool(path) {
             return Classification(group: .buildOutput, safety: .safe, isRuleMatch: true)
         }
 
         return Classification(group: inherited.group, safety: inherited.safety, isRuleMatch: false)
+    }
+
+    /// Whether a folder is part of a tool or app that was installed, not a project you can build
+    /// again. npm, editor extensions and desktop apps come with their own package.json, node_modules
+    /// and dist: without those the tool stops working, and no build brings them back.
+    static func isInsideInstalledTool(_ path: String) -> Bool {
+        let folders = path.split(separator: "/").dropLast()
+
+        // Packages inside node_modules were installed. A project's own node_modules is already
+        // labelled by the time the scanner goes inside it, so only tools' packages get here.
+        if folders.contains("node_modules") { return true }
+        if zip(folders, folders.dropFirst()).contains(where: { $0.hasSuffix(".app") && $1 == "Contents" }) {
+            return true
+        }
+        // Homebrew and MacPorts.
+        if folders.first == "opt" { return true }
+
+        // Tools keep themselves in hidden folders in your home (.nvm, .vscode, .bun), and pnpm in Library.
+        guard folders.count > 2, folders[0] == "Users" else { return false }
+        return folders[2].hasPrefix(".") || folders.dropFirst(2).starts(with: ["Library", "pnpm"])
     }
 }
