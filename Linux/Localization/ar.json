@@ -1,0 +1,46 @@
+{
+  "strings": {
+    "%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.": "%@\n\nتفتح الطرفية وتطلب كلمة سرك. بعدها تصبح العناصر ملكك ويمكنك نقلها إلى سلة المهملات.",
+    "Deleted files that a running app still has open.": "ملفات محذوفة ما زال تطبيق قيد التشغيل يفتحها.",
+    "Include Protected Folders…": "تضمين المجلدات المحمية…",
+    "Make Them Yours…": "اجعلها ملكك…",
+    "Managed by the system's package manager.": "يديره مدير الحزم في النظام.",
+    "Match System uses Light when the system is in light mode and Warren when it's in dark mode.": "تستخدم «مطابقة النظام» المظهر «فاتح» عندما يكون النظام في الوضع الفاتح، والمظهر «Warren» عندما يكون في الوضع الداكن.",
+    "None of it can be cleaned from Warren. Remove old snapshots in the app that made them.": "لا يمكن تنظيف أي من ذلك من Warren. احذف اللقطات القديمة من التطبيق الذي أنشأها.",
+    "Not even an administrator can read these. Nothing to do.": "حتى المسؤول لا يستطيع قراءة هذه المجلدات. لا يوجد ما يمكن فعله.",
+    "Old package downloads": "تنزيلات حزم قديمة",
+    "Only an administrator can look inside these. Include protected folders to count them.": "المسؤول وحده يستطيع رؤية ما بداخلها. ضمّن المجلدات المحمية لاحتسابها.",
+    "Open the Trash in your file manager and choose Empty Trash.": "افتح سلة المهملات في مدير الملفات واختر «إفراغ سلة المهملات».",
+    "Other accounts on this computer": "حسابات أخرى على هذا الكمبيوتر",
+    "Other accounts' folders and some system folders are hidden from Warren, so the scan will miss some space. With an administrator's permission it can read their sizes too. It never changes anything in them, and never uploads anything.": "مجلدات الحسابات الأخرى وبعض مجلدات النظام مخفية عن Warren، لذا سيفوّت الفحص بعض المساحة. بإذن المسؤول يمكنه قراءة أحجامها أيضًا. لا يغيّر أي شيء فيها أبدًا ولا يرفع أي شيء.",
+    "Packages kept after they were installed. They are downloaded again if needed.": "حزم محفوظة بعد تثبيتها. يعاد تنزيلها عند الحاجة.",
+    "Protected by the system": "محمي من النظام",
+    "Protected folders stay hidden": "تبقى المجلدات المحمية مخفية",
+    "Same as the System": "مثل النظام",
+    "Show in File Manager": "إظهار في مدير الملفات",
+    "Snapshots, such as those made by Timeshift or Snapper.": "لقطات النظام، مثل التي ينشئها Timeshift أو Snapper.",
+    "Some folders are protected": "بعض المجلدات محمية",
+    "System folders": "مجلدات النظام",
+    "System logs": "سجلات النظام",
+    "Terminal couldn't be found on this computer.": "لم يُعثر على طرفية على هذا الكمبيوتر.",
+    "The file system's own records.": "سجلات نظام الملفات نفسه.",
+    "The folders Warren couldn't read, listed below.": "المجلدات التي لم يتمكن Warren من قراءتها، وهي مدرجة أدناه.",
+    "The journal keeps messages from the system and its services. This keeps the newest 200 MB.": "يحتفظ السجل برسائل النظام وخدماته. يبقى أحدث 200 ميغابايت.",
+    "The system didn't let Warren look inside them, so their size isn't in any total.": "لم يسمح النظام لـ Warren برؤية ما بداخلها، لذا لا يدخل حجمها في أي مجموع.",
+    "The system reports %@ in use; the scan found %@. The difference is space Warren can't see as files:": "يفيد النظام بأن %@ قيد الاستخدام، بينما وجد الفحص %@. الفرق مساحة لا يستطيع Warren رؤيتها كملفات:",
+    "This needs an administrator's password, which Terminal asks for.": "يتطلب هذا كلمة سر المسؤول، وستطلبها الطرفية.",
+    "Uninstall it with your software app or package manager.": "ألغِ تثبيته من تطبيق البرامج أو مدير الحزم.",
+    "Warren didn't get an administrator's permission, so some folders stay hidden from the scan.": "لم يحصل Warren على إذن المسؤول، لذا تبقى بعض المجلدات مخفية عن الفحص.",
+    "You can also change the language in your system's settings.": "يمكنك أيضًا تغيير اللغة من إعدادات النظام."
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "zero": "لا توجد عناصر تخص حسابًا آخر.",
+      "one": "عنصر واحد يخص حسابًا آخر، لذا لا يستطيع Warren نقله.",
+      "two": "عنصران يخصان حسابًا آخر، لذا لا يستطيع Warren نقلهما.",
+      "few": "%lld عناصر تخص حسابًا آخر، لذا لا يستطيع Warren نقلها.",
+      "many": "%lld عنصرًا يخص حسابًا آخر، لذا لا يستطيع Warren نقلها.",
+      "other": "%lld عنصر يخص حسابًا آخر، لذا لا يستطيع Warren نقلها."
+    }
+  }
+}

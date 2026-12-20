@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Everything in Warren for Linux that isn't drawing. The shared code is compiled straight from the
+       Windows app's Warren.Core; only the files listed in Exclude are replaced by the ones in this
+       folder, because Linux does those things its own way. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Warren</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Linux only (and a Mac, for the tests), so Unix file modes are always there. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <Shared>..\..\Windows\Warren.Core\</Shared>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(Shared)**\*.cs" LinkBase="Shared"
+             Exclude="$(Shared)bin\**;$(Shared)obj\**;$(Shared)IPlatform.cs;$(Shared)Model\AppInfo.cs;$(Shared)Model\RecycleBinRecord.cs;$(Shared)Model\Suggestions.cs;$(Shared)Model\TerminalCommand.cs;$(Shared)Model\Volume.cs;$(Shared)Scanning\Classifier.cs;$(Shared)Scanning\DirectoryLister.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Mac app's translations, then the Windows app's, then text only Linux has. Later ones win. -->
+    <EmbeddedResource Include="..\..\Resources\Localization\**\*.strings;..\..\Resources\Localization\**\*.stringsdict">
+      <LogicalName>mac/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Windows\Localization\*.json">
+      <LogicalName>win/%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\Localization\*.json">
+      <LogicalName>linux/%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Warren.Core.Tests" />
+  </ItemGroup>
+
+</Project>

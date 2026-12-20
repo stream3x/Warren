@@ -50,7 +50,7 @@ public sealed class UpdateChecker
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, AppInfo.UpdateFeed);
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("DutyDesk-Warren-Windows", AppInfo.Version));
+            request.Headers.UserAgent.Add(new ProductInfoHeaderValue(AppInfo.UserAgent, AppInfo.Version));
             request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
             using var response = await Http.SendAsync(request);
             if (!response.IsSuccessStatusCode) throw new HttpRequestException(response.StatusCode.ToString());

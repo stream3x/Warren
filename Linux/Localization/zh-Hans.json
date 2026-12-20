@@ -1,0 +1,41 @@
+{
+  "strings": {
+    "%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.": "%@\n\n“终端”会打开并要求输入你的密码。这会让这些项目归你所有，之后你就可以将它们移到废纸篓。",
+    "Deleted files that a running app still has open.": "正在运行的应用仍然打开着的已删除文件。",
+    "Include Protected Folders…": "包含受保护的文件夹…",
+    "Make Them Yours…": "设为归你所有…",
+    "Managed by the system's package manager.": "由系统的软件包管理器管理。",
+    "Match System uses Light when the system is in light mode and Warren when it's in dark mode.": "“跟随系统”在系统处于浅色模式时使用“浅色”，处于深色模式时使用 Warren。",
+    "None of it can be cleaned from Warren. Remove old snapshots in the app that made them.": "这些都无法通过 Warren 清理。请在创建快照的应用中删除旧快照。",
+    "Not even an administrator can read these. Nothing to do.": "即使是管理员也无法读取这些文件夹。无需任何操作。",
+    "Old package downloads": "旧的软件包下载",
+    "Only an administrator can look inside these. Include protected folders to count them.": "只有管理员才能查看其中的内容。包含受保护的文件夹即可将其计入。",
+    "Open the Trash in your file manager and choose Empty Trash.": "在文件管理器中打开废纸篓，然后选择“清空”。",
+    "Other accounts on this computer": "这台电脑上的其他账户",
+    "Other accounts' folders and some system folders are hidden from Warren, so the scan will miss some space. With an administrator's permission it can read their sizes too. It never changes anything in them, and never uploads anything.": "其他账户的文件夹和部分系统文件夹对 Warren 不可见，因此扫描会漏掉一些空间。获得管理员许可后，Warren 也能读取它们的大小。它绝不会更改其中的任何内容，也绝不会上传任何内容。",
+    "Packages kept after they were installed. They are downloaded again if needed.": "安装后保留的软件包。需要时会重新下载。",
+    "Protected by the system": "受系统保护",
+    "Protected folders stay hidden": "受保护的文件夹仍然隐藏",
+    "Same as the System": "与系统相同",
+    "Show in File Manager": "在文件管理器中显示",
+    "Snapshots, such as those made by Timeshift or Snapper.": "快照，例如由 Timeshift 或 Snapper 创建的快照。",
+    "Some folders are protected": "部分文件夹受保护",
+    "System folders": "系统文件夹",
+    "System logs": "系统日志",
+    "Terminal couldn't be found on this computer.": "在这台电脑上找不到终端。",
+    "The file system's own records.": "文件系统自身的记录。",
+    "The folders Warren couldn't read, listed below.": "Warren 无法读取的文件夹，列在下方。",
+    "The journal keeps messages from the system and its services. This keeps the newest 200 MB.": "日志保存系统及其服务的消息。最新的 200 MB 会保留。",
+    "The system didn't let Warren look inside them, so their size isn't in any total.": "系统不允许 Warren 查看其中的内容，因此它们的大小未计入任何总计。",
+    "The system reports %@ in use; the scan found %@. The difference is space Warren can't see as files:": "系统报告已使用 %@；扫描找到 %@。差额是 Warren 无法以文件形式看到的空间：",
+    "This needs an administrator's password, which Terminal asks for.": "这需要管理员密码，“终端”会要求输入。",
+    "Uninstall it with your software app or package manager.": "请使用软件中心或软件包管理器卸载。",
+    "Warren didn't get an administrator's permission, so some folders stay hidden from the scan.": "Warren 未获得管理员许可，因此部分文件夹在扫描中仍然隐藏。",
+    "You can also change the language in your system's settings.": "你也可以在系统设置中更改语言。"
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "other": "%lld 个项目属于其他账户，因此 Warren 无法移动它们。"
+    }
+  }
+}

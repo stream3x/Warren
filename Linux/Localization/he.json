@@ -1,0 +1,43 @@
+{
+  "strings": {
+    "%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.": "%@\n\nמסוף ייפתח ויבקש את הסיסמה שלך. כך הפריטים יהיו שלך, ואז אפשר להעביר אותם לפח האשפה.",
+    "Deleted files that a running app still has open.": "קבצים שנמחקו ויישום פועל עדיין מחזיק אותם פתוחים.",
+    "Include Protected Folders…": "כלול תיקיות מוגנות…",
+    "Make Them Yours…": "העבר לבעלותך…",
+    "Managed by the system's package manager.": "מנוהל על ידי מנהל החבילות של המערכת.",
+    "Match System uses Light when the system is in light mode and Warren when it's in dark mode.": "“כמו המערכת” משתמש ב“בהיר” כשהמערכת במצב בהיר, וב-Warren כשהיא במצב כהה.",
+    "None of it can be cleaned from Warren. Remove old snapshots in the app that made them.": "אי אפשר לנקות את זה מ-Warren. הסר תמונות מצב ישנות ביישום שיצר אותן.",
+    "Not even an administrator can read these. Nothing to do.": "אפילו מנהל מערכת לא יכול לקרוא אותן. אין מה לעשות.",
+    "Old package downloads": "הורדות ישנות של חבילות",
+    "Only an administrator can look inside these. Include protected folders to count them.": "רק מנהל מערכת יכול לראות מה יש בהן. כלול תיקיות מוגנות כדי לספור אותן.",
+    "Open the Trash in your file manager and choose Empty Trash.": "פתח את פח האשפה במנהל הקבצים ובחר “רוקן אשפה”.",
+    "Other accounts on this computer": "חשבונות אחרים במחשב הזה",
+    "Other accounts' folders and some system folders are hidden from Warren, so the scan will miss some space. With an administrator's permission it can read their sizes too. It never changes anything in them, and never uploads anything.": "התיקיות של חשבונות אחרים וכמה תיקיות מערכת מוסתרות מ-Warren, ולכן הסריקה תחמיץ חלק מהנפח. באישור של מנהל מערכת הוא יכול לקרוא גם את הגודל שלהן. הוא אף פעם לא משנה בהן דבר ולא מעלה דבר לרשת.",
+    "Packages kept after they were installed. They are downloaded again if needed.": "חבילות שנשמרו אחרי ההתקנה. הן יורדות שוב לפי הצורך.",
+    "Protected by the system": "מוגן על ידי המערכת",
+    "Protected folders stay hidden": "תיקיות מוגנות נשארות מוסתרות",
+    "Same as the System": "כמו המערכת",
+    "Show in File Manager": "הצג במנהל הקבצים",
+    "Snapshots, such as those made by Timeshift or Snapper.": "תמונות מצב, כמו אלה של Timeshift או Snapper.",
+    "Some folders are protected": "חלק מהתיקיות מוגנות",
+    "System folders": "תיקיות מערכת",
+    "System logs": "יומני מערכת",
+    "Terminal couldn't be found on this computer.": "לא נמצא מסוף במחשב הזה.",
+    "The file system's own records.": "הרישומים הפנימיים של מערכת הקבצים.",
+    "The folders Warren couldn't read, listed below.": "התיקיות ש-Warren לא הצליח לקרוא, מפורטות למטה.",
+    "The journal keeps messages from the system and its services. This keeps the newest 200 MB.": "היומן שומר הודעות מהמערכת ומהשירותים שלה. 200 ה-MB החדשים ביותר נשמרים.",
+    "The system didn't let Warren look inside them, so their size isn't in any total.": "המערכת לא אפשרה ל-Warren לראות מה יש בהן, ולכן הגודל שלהן לא נכלל בשום סיכום.",
+    "The system reports %@ in use; the scan found %@. The difference is space Warren can't see as files:": "המערכת מדווחת על %@ בשימוש; הסריקה מצאה %@. ההפרש הוא נפח ש-Warren לא יכול לראות כקבצים:",
+    "This needs an administrator's password, which Terminal asks for.": "נדרשת סיסמה של מנהל מערכת, והמסוף יבקש אותה.",
+    "Uninstall it with your software app or package manager.": "הסר אותו דרך חנות התוכנות או מנהל החבילות.",
+    "Warren didn't get an administrator's permission, so some folders stay hidden from the scan.": "Warren לא קיבל אישור של מנהל מערכת, ולכן חלק מהתיקיות נשארות מוסתרות מהסריקה.",
+    "You can also change the language in your system's settings.": "אפשר גם לשנות את השפה בהגדרות המערכת."
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "one": "פריט אחד שייך לחשבון אחר, ולכן Warren לא יכול להעביר אותו.",
+      "two": "שני פריטים שייכים לחשבון אחר, ולכן Warren לא יכול להעביר אותם.",
+      "other": "%lld פריטים שייכים לחשבון אחר, ולכן Warren לא יכול להעביר אותם."
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "strings": {
+    "%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.": "%@\n\nТермінал відкриється й запитає ваш пароль. Після цього об’єкти стануть вашими, і ви зможете перемістити їх до кошика.",
+    "Deleted files that a running app still has open.": "Видалені файли, які ще відкриті в запущеній програмі.",
+    "Include Protected Folders…": "Врахувати захищені папки…",
+    "Make Them Yours…": "Зробити своїми…",
+    "Managed by the system's package manager.": "Керується менеджером пакунків системи.",
+    "Match System uses Light when the system is in light mode and Warren when it's in dark mode.": "Режим «Як у системі» використовує тему «Світла», коли в системі увімкнено світлий режим, і Warren — коли темний.",
+    "None of it can be cleaned from Warren. Remove old snapshots in the app that made them.": "Очистити це з Warren не можна. Видаліть старі знімки в програмі, яка їх створила.",
+    "Not even an administrator can read these. Nothing to do.": "Їх не може прочитати навіть адміністратор. Нічого робити не потрібно.",
+    "Old package downloads": "Старі завантаження пакунків",
+    "Only an administrator can look inside these. Include protected folders to count them.": "Зазирнути в них може лише адміністратор. Врахуйте захищені папки, щоб їх порахувати.",
+    "Open the Trash in your file manager and choose Empty Trash.": "Відкрийте кошик у файловому менеджері й виберіть «Спорожнити кошик».",
+    "Other accounts on this computer": "Інші облікові записи на цьому комп’ютері",
+    "Other accounts' folders and some system folders are hidden from Warren, so the scan will miss some space. With an administrator's permission it can read their sizes too. It never changes anything in them, and never uploads anything.": "Папки інших облікових записів і деякі системні папки приховані від Warren, тому сканування побачить не все місце. З дозволу адміністратора Warren може дізнатися і їхній розмір. Він нічого в них не змінює й нічого нікуди не надсилає.",
+    "Packages kept after they were installed. They are downloaded again if needed.": "Пакунки, збережені після встановлення. За потреби вони завантажаться знову.",
+    "Protected by the system": "Захищено системою",
+    "Protected folders stay hidden": "Захищені папки залишаються прихованими",
+    "Same as the System": "Як у системі",
+    "Show in File Manager": "Показати у файловому менеджері",
+    "Snapshots, such as those made by Timeshift or Snapper.": "Знімки системи, наприклад створені Timeshift або Snapper.",
+    "Some folders are protected": "Деякі папки захищені",
+    "System folders": "Системні папки",
+    "System logs": "Системні журнали",
+    "Terminal couldn't be found on this computer.": "На цьому комп’ютері не знайдено термінал.",
+    "The file system's own records.": "Службові дані файлової системи.",
+    "The folders Warren couldn't read, listed below.": "Папки, які Warren не зміг прочитати (перелічені нижче).",
+    "The journal keeps messages from the system and its services. This keeps the newest 200 MB.": "У журналі зберігаються повідомлення системи та її служб. Залишаться останні 200 МБ.",
+    "The system didn't let Warren look inside them, so their size isn't in any total.": "Система не дозволила Warren зазирнути в них, тому їхній розмір не входить до жодного підсумку.",
+    "The system reports %@ in use; the scan found %@. The difference is space Warren can't see as files:": "За даними системи зайнято %@; сканування знайшло %@. Різниця — це місце, яке Warren не бачить як файли:",
+    "This needs an administrator's password, which Terminal asks for.": "Потрібен пароль адміністратора, його запитає Термінал.",
+    "Uninstall it with your software app or package manager.": "Видаліть його через центр програм або менеджер пакунків.",
+    "Warren didn't get an administrator's permission, so some folders stay hidden from the scan.": "Warren не отримав дозволу адміністратора, тому деякі папки залишаються прихованими від сканування.",
+    "You can also change the language in your system's settings.": "Мову також можна змінити в налаштуваннях системи."
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "one": "%lld об’єкт належить іншому обліковому запису, тому Warren не може його перемістити.",
+      "few": "%lld об’єкти належать іншому обліковому запису, тому Warren не може їх перемістити.",
+      "many": "%lld об’єктів належать іншому обліковому запису, тому Warren не може їх перемістити.",
+      "other": "%lld об’єкта належать іншому обліковому запису, тому Warren не може їх перемістити."
+    }
+  }
+}

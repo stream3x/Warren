@@ -240,6 +240,8 @@ public sealed class Scanner
 
     public static string Join(string folder, string name)
     {
+        // On Linux and the Mac a backslash is an ordinary character in a name.
+        if (folder.StartsWith('/')) return folder.EndsWith('/') ? folder + name : folder + "/" + name;
         var separator = folder.Contains('\\') || folder.EndsWith(':') ? '\\' : System.IO.Path.DirectorySeparatorChar;
         return folder.EndsWith('\\') || folder.EndsWith('/') ? folder + name : folder + separator + name;
     }

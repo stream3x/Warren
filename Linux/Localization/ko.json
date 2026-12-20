@@ -1,0 +1,41 @@
+{
+  "strings": {
+    "%@\n\nTerminal opens and asks for your password. This makes the items yours, so you can then move them to the Trash.": "%@\n\n터미널이 열리고 암호를 묻습니다. 항목의 소유자가 나로 바뀌어 휴지통으로 이동할 수 있게 됩니다.",
+    "Deleted files that a running app still has open.": "실행 중인 앱이 아직 열고 있는 삭제된 파일.",
+    "Include Protected Folders…": "보호된 폴더 포함…",
+    "Make Them Yours…": "내 소유로 만들기…",
+    "Managed by the system's package manager.": "시스템의 패키지 관리자가 관리합니다.",
+    "Match System uses Light when the system is in light mode and Warren when it's in dark mode.": "“시스템과 동일”은 시스템이 라이트 모드일 때 라이트를, 다크 모드일 때 Warren을 사용합니다.",
+    "None of it can be cleaned from Warren. Remove old snapshots in the app that made them.": "Warren에서 정리할 수 있는 것은 없습니다. 오래된 스냅샷은 만든 앱에서 제거하세요.",
+    "Not even an administrator can read these. Nothing to do.": "관리자도 읽을 수 없습니다. 할 일이 없습니다.",
+    "Old package downloads": "오래된 패키지 다운로드",
+    "Only an administrator can look inside these. Include protected folders to count them.": "관리자만 내부를 볼 수 있습니다. 크기에 포함하려면 보호된 폴더를 포함하세요.",
+    "Open the Trash in your file manager and choose Empty Trash.": "파일 관리자에서 휴지통을 열고 휴지통 비우기를 선택하세요.",
+    "Other accounts on this computer": "이 컴퓨터의 다른 계정",
+    "Other accounts' folders and some system folders are hidden from Warren, so the scan will miss some space. With an administrator's permission it can read their sizes too. It never changes anything in them, and never uploads anything.": "다른 계정의 폴더와 일부 시스템 폴더는 Warren에 보이지 않으므로 스캔에서 일부 공간이 빠집니다. 관리자가 허용하면 그 크기도 읽을 수 있습니다. 내용을 변경하거나 무언가를 업로드하는 일은 없습니다.",
+    "Packages kept after they were installed. They are downloaded again if needed.": "설치 후 남아 있는 패키지입니다. 필요하면 다시 다운로드됩니다.",
+    "Protected by the system": "시스템이 보호함",
+    "Protected folders stay hidden": "보호된 폴더는 계속 숨겨집니다",
+    "Same as the System": "시스템과 동일",
+    "Show in File Manager": "파일 관리자에서 보기",
+    "Snapshots, such as those made by Timeshift or Snapper.": "Timeshift나 Snapper 등이 만든 스냅샷.",
+    "Some folders are protected": "일부 폴더가 보호되어 있습니다",
+    "System folders": "시스템 폴더",
+    "System logs": "시스템 로그",
+    "Terminal couldn't be found on this computer.": "이 컴퓨터에서 터미널을 찾을 수 없습니다.",
+    "The file system's own records.": "파일 시스템 자체의 기록.",
+    "The folders Warren couldn't read, listed below.": "Warren이 읽지 못한 폴더(아래 목록).",
+    "The journal keeps messages from the system and its services. This keeps the newest 200 MB.": "저널에는 시스템과 서비스의 메시지가 저장됩니다. 최신 200MB는 유지됩니다.",
+    "The system didn't let Warren look inside them, so their size isn't in any total.": "시스템이 Warren에게 내부를 보도록 허용하지 않아 크기가 합계에 포함되지 않습니다.",
+    "The system reports %@ in use; the scan found %@. The difference is space Warren can't see as files:": "시스템은 %@ 사용 중이라고 보고하지만 스캔에서는 %@를 찾았습니다. 차이는 Warren이 파일로 볼 수 없는 공간입니다:",
+    "This needs an administrator's password, which Terminal asks for.": "관리자 암호가 필요하며 터미널에서 묻습니다.",
+    "Uninstall it with your software app or package manager.": "소프트웨어 앱이나 패키지 관리자에서 제거하세요.",
+    "Warren didn't get an administrator's permission, so some folders stay hidden from the scan.": "관리자의 허용을 받지 못해 일부 폴더가 스캔에서 숨겨진 상태로 남습니다.",
+    "You can also change the language in your system's settings.": "시스템 설정에서도 언어를 변경할 수 있습니다."
+  },
+  "plurals": {
+    "%lld items belong to another account, so Warren can't move them.": {
+      "other": "%lld개 항목이 다른 계정의 소유라 Warren이 이동할 수 없습니다."
+    }
+  }
+}
