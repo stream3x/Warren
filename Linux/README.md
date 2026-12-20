@@ -8,12 +8,12 @@ It has the same map, list, suggestions, saved scans, settings, themes and 13 lan
 
 ## Install
 
-**[Download 0.4.1 for Linux](https://github.com/stream3x/Warren/releases/tag/linux-v0.4.1)** (pre-release: tested on Ubuntu 24.04, Debian 13 and Fedora in containers, not yet on a wide range of desktops)
+**[Download 0.4.2 for Linux](https://github.com/stream3x/Warren/releases/tag/linux-v0.4.2)** (pre-release: tested on Ubuntu 24.04, Debian 13 and Fedora in containers, not yet on a wide range of desktops)
 
 On Debian, Ubuntu, Mint and others that use `.deb`:
 
 ```bash
-sudo apt install ./dutydesk-warren_0.4.1_amd64.deb
+sudo apt install ./dutydesk-warren_0.4.2_amd64.deb
 ```
 
 Anywhere else, unpack the `.tar.gz` and install it for your account, no administrator needed (`--uninstall` removes it):
