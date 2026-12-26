@@ -569,7 +569,8 @@ public class ScanTests
     [Fact]
     public async Task ScansAFolderAndFoldsSmallFiles()
     {
-        var dir = Directory.CreateTempSubdirectory("warren-scan").FullName;
+        // Not the temp folder: on Windows it's inside AppData, where nothing counts as build output.
+        var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "warren-scan-" + Guid.NewGuid())).FullName;
         try
         {
             File.WriteAllBytes(Path.Combine(dir, "big.bin"), new byte[2_000_000]);
@@ -578,7 +579,7 @@ public class ScanTests
             File.WriteAllText(Path.Combine(dir, "proj", "package.json"), "{}");
             File.WriteAllBytes(Path.Combine(dir, "proj", "node_modules", "lib.js"), new byte[1_500_000]);
 
-            var scanner = new Scanner(_ => { }, new Classifier("alex"), new PortableDirectoryLister());
+            var scanner = new Scanner(_ => { }, new Classifier(), new PortableDirectoryLister());
             var (root, unreadable) = await scanner.ScanAsync(dir, CancellationToken.None);
             Assert.Empty(unreadable);
             Assert.Equal(4, root.FileCount);
