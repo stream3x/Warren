@@ -9,12 +9,23 @@ namespace Warren;
 /// </summary>
 public sealed class Classifier
 {
+    /// <summary>The name of the current user's folder in C:\Users.</summary>
     public string CurrentUser { get; }
 
     public Classifier(string? currentUser = null)
     {
-        CurrentUser = currentUser ?? Environment.UserName;
+        CurrentUser = currentUser ?? UserFolderName(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName);
     }
+
+    /// <summary>
+    /// The user's folder isn't always named after the account: renaming an account leaves its folder
+    /// alone, and Windows can add the PC or domain name (C:\Users\alex.OFFICE). Going by the account
+    /// name there would take the user's own files for someone else's.
+    /// </summary>
+    public static string UserFolderName(string profile, string userName)
+        => Components(profile) is [var users, var folder] && users.Equals("Users", StringComparison.OrdinalIgnoreCase)
+            ? folder : userName;
 
     static Dictionary<string, (CleanupGroup, Safety)> Rules(params (string, CleanupGroup, Safety)[] rules)
         => rules.ToDictionary(r => r.Item1, r => (r.Item2, r.Item3), StringComparer.OrdinalIgnoreCase);
