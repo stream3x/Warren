@@ -566,10 +566,30 @@ public class ScanTests
 {
     public ScanTests() => TestSetup.Once();
 
+    [Theory]
+    [InlineData(@"C:\Users\alex", "alex", "alex")]
+    [InlineData(@"C:\Users\alex.OFFICE", "alex", "alex.OFFICE")]
+    [InlineData(@"D:\Users\oldname\", "newname", "oldname")]
+    [InlineData(@"C:\Windows\system32\config\systemprofile", "SYSTEM", "SYSTEM")]
+    [InlineData("", "alex", "alex")]
+    public void UserFolderIsFoundByItsOwnName(string profile, string userName, string expected)
+        => Assert.Equal(expected, Classifier.UserFolderName(profile, userName));
+
+    [Fact]
+    public void OwnFolderIsNotAnotherAccountWhenNamedDifferently()
+    {
+        var c = new Classifier(Classifier.UserFolderName(@"C:\Users\alex.OFFICE", "alex"));
+        Classification At(string path, string name) => c.Classify(path, name, true, [], Classification.Unclassified);
+        Assert.Equal(CleanupGroup.Other, At(@"C:\Users\alex.OFFICE", "alex.OFFICE").Group);
+        Assert.Equal(CleanupGroup.Downloads, At(@"C:\Users\alex.OFFICE\Downloads", "Downloads").Group);
+        Assert.Equal(CleanupGroup.OtherUsers, At(@"C:\Users\sam", "sam").Group);
+    }
+
     [Fact]
     public async Task ScansAFolderAndFoldsSmallFiles()
     {
-        // Not the temp folder: on Windows it's inside AppData, where nothing counts as build output.
+        // Not the temp folder: Windows can give its path in short form (C:\Users\ALEXAN~1), which
+        // doesn't match the user's folder and so counts as another account's.
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "warren-scan-" + Guid.NewGuid())).FullName;
         try
         {
